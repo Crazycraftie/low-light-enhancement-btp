@@ -41,6 +41,7 @@ Usage:
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import sys
@@ -55,7 +56,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from losses import l1_loss, total_loss  # noqa: E402
+from losses import l1_loss  # noqa: E402
+from edge_snr_loss import loss_components  # noqa: E402
 
 
 def pick_device(force=None):
@@ -189,9 +191,14 @@ def validate(model, names, low, gt, device, factor, limit=0):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--loss", required=True, choices=["l1", "snr", "fft", "snr_fft"])
+    ap.add_argument("--loss", required=True,
+                    choices=["l1", "snr", "fft", "snr_fft", "snr_grad", "edge_snr", "edge_snr_grad"])
     ap.add_argument("--alpha", type=float, default=1.0, help="SNR weighting strength (lowest-SNR pixel = 1+alpha x highest)")
     ap.add_argument("--fft_weight", type=float, default=0.05)
+    ap.add_argument("--beta", type=float, default=0.0,
+                    help="edge-conditioned SNR: reduce extra weight at clean target edges (0 = plain SNR)")
+    ap.add_argument("--lambda_grad", type=float, default=0.0,
+                    help="weight of the Sobel gradient-preservation term (0 = disabled)")
     ap.add_argument("--iters", type=int, default=5000)
     ap.add_argument("--lr", type=float, default=2e-5, help="learning rate (from-scratch runs can use 2e-4)")
     ap.add_argument("--batch", type=int, default=8)
@@ -206,6 +213,8 @@ def main():
     ap.add_argument("--limit-images", type=int, default=0, help="use only the first N pairs (smoke tests)")
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--val-fraction", type=float, default=0.0, help="hold out this fraction of training pairs")
+    ap.add_argument("--val-data", default=None,
+                    help="external paired validation root (input/target or Low/Normal); overrides --val-fraction")
     ap.add_argument("--val-seed", type=int, default=2026, help="fixed seed for the train/validation split")
     ap.add_argument("--val-every", type=int, default=1000)
     ap.add_argument("--val-limit", type=int, default=0, help="limit validation images for smoke tests")
@@ -217,6 +226,14 @@ def main():
         raise ValueError("--iters, --batch and --crop must be positive")
     if args.val_every < 1 or args.checkpoint_every < 1:
         raise ValueError("--val-every and --checkpoint-every must be positive")
+    if not 0.0 <= args.beta <= 1.0:
+        raise ValueError("--beta must be in [0, 1]")
+    if args.lambda_grad < 0:
+        raise ValueError("--lambda_grad must be non-negative")
+    if args.beta and "edge" not in args.loss:
+        raise ValueError("--beta only affects edge_snr / edge_snr_grad")
+    if args.lambda_grad and "grad" not in args.loss:
+        raise ValueError("--lambda_grad only affects snr_grad / edge_snr_grad")
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     device = pick_device(args.device)
@@ -236,9 +253,16 @@ def main():
     model = model.to(device).train()
 
     # ---- data + the fixed batch schedule ----
-    names, low, gt, val_names, val_low, val_gt = load_pairs(
-        args.data, args.limit_images, args.val_fraction, args.val_seed
-    )
+    if args.val_data:
+        # External validation: keep ALL training pairs; validation comes from a different root.
+        if args.val_fraction:
+            raise ValueError("--val-fraction and --val-data are mutually exclusive")
+        names, low, gt, _, _, _ = load_pairs(args.data, args.limit_images, 0.0, args.val_seed)
+        val_names, val_low, val_gt, _, _, _ = load_pairs(args.val_data, 0, 0.0, args.val_seed)
+    else:
+        names, low, gt, val_names, val_low, val_gt = load_pairs(
+            args.data, args.limit_images, args.val_fraction, args.val_seed
+        )
     if not names:
         raise ValueError("The training split is empty")
     sizes = [im.shape[:2] for im in low]
@@ -258,17 +282,28 @@ def main():
     cfg = dict(vars(args), torch_version=torch.__version__, n_train=len(names), n_val=len(val_names),
                device=torch.cuda.get_device_name(0) if device.type == "cuda" else str(device))
     config_path = out / "config.json"
+    manifest = dict(cfg)
+    manifest["schedule_sha256"] = hashlib.sha256(json.dumps(schedule).encode()).hexdigest()
+    manifest["train_names_sha256"] = hashlib.sha256("|".join(names).encode()).hexdigest()
+    manifest["val_names"] = val_names
+    manifest["checkpoint_sha256"] = (
+        hashlib.sha256(Path(args.pretrained).read_bytes()).hexdigest()
+        if args.pretrained and Path(args.pretrained).is_file() else None
+    )
     if args.resume:
         state_path = out / "latest_state.pth"
         if not state_path.is_file():
             raise FileNotFoundError(f"--resume requested but no state checkpoint exists at {state_path}")
         old_cfg = json.loads(config_path.read_text())
         fixed_keys = (
-            "loss", "alpha", "fft_weight", "iters", "lr", "batch", "crop", "seed",
-            "pretrained", "val_fraction", "val_seed",
-            "val_every", "val_limit", "checkpoint_every", "log_every", "repo",
+            "loss", "alpha", "fft_weight", "beta", "lambda_grad", "iters", "lr",
+            "batch", "crop", "seed", "pretrained", "val_fraction", "val_data",
+            "val_seed", "val_every", "val_limit", "checkpoint_every", "log_every", "repo",
         )
-        changed = [key for key in fixed_keys if old_cfg.get(key) != cfg.get(key)]
+        # Old configs predate beta/lambda_grad/val_data: their absence means "disabled".
+        defaults = {"beta": 0.0, "lambda_grad": 0.0, "val_data": None}
+        changed = [key for key in fixed_keys
+                   if old_cfg.get(key, defaults.get(key)) != cfg.get(key)]
         if changed:
             raise ValueError(f"Cannot resume with changed settings: {', '.join(changed)}")
         state = torch.load(state_path, map_location=device, weights_only=False)
@@ -282,25 +317,39 @@ def main():
         config_path.write_text(json.dumps(cfg, indent=2) + "\n")
         start_iter, best_val_psnr = 0, float("-inf")
 
+    # Existing columns are kept first; new component columns are appended for backward compatibility.
+    fields = ["iter", "loss", "l1", "lr", "sec_per_iter", "val_psnr",
+              "loss_recon", "loss_grad", "w_mean", "w_min", "w_max", "edge_mean"]
     log_path = out / "log.csv"
     needs_header = not args.resume or not log_path.exists() or log_path.stat().st_size == 0
     if args.resume and log_path.exists() and log_path.stat().st_size:
         with log_path.open(newline="") as previous:
             rows = list(csv.DictReader(previous))
         with log_path.open("w", newline="") as previous:
-            writer = csv.DictWriter(previous, fieldnames=["iter", "loss", "l1", "lr", "sec_per_iter", "val_psnr"])
+            writer = csv.DictWriter(previous, fieldnames=fields)
             writer.writeheader()
-            writer.writerows(row for row in rows if int(row["iter"]) <= start_iter)
+            writer.writerows({k: row.get(k, "") for k in fields}
+                             for row in rows if int(row["iter"]) <= start_iter)
     log = open(log_path, "a" if args.resume else "w", newline="")
     w = csv.writer(log)
     if needs_header:
-        w.writerow(["iter", "loss", "l1", "lr", "sec_per_iter", "val_psnr"])
-    t_last, run_loss, run_l1, n = time.perf_counter(), 0.0, 0.0, 0
+        w.writerow(fields)
+    t_start = t_last = time.perf_counter()
+    run_loss, run_l1, n = 0.0, 0.0, 0
+    run_parts = {"recon": 0.0, "grad": 0.0, "w_mean": 0.0, "w_min": 0.0, "w_max": 0.0, "edge_mean": 0.0}
     factor = int(yaml.safe_load(open(args.opt)).get("val", {}).get("window_size", 4))
     for it in range(start_iter + 1, args.iters + 1):
         x, y = make_batch(schedule[it - 1], low, gt, args.crop, device)
         pred = model(x)
-        loss = total_loss(args.loss, pred, y, x, alpha=args.alpha, fft_weight=args.fft_weight)
+        parts = loss_components(
+            args.loss, pred, y, x,
+            alpha=args.alpha, beta=args.beta, lambda_grad=args.lambda_grad,
+            fft_weight=args.fft_weight,
+        )
+        loss = parts["total"]
+        for key in run_parts:
+            value = parts[key]
+            run_parts[key] += float(value.detach() if torch.is_tensor(value) else value)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 0.01)   # same clipping as Retinexformer training
@@ -327,14 +376,19 @@ def main():
                 it, f"{run_loss / n:.6f}", f"{run_l1 / n:.6f}",
                 f"{sched.get_last_lr()[0]:.3e}", f"{spi:.4f}",
                 f"{val_psnr:.4f}" if val_psnr != "" else "",
+                f"{run_parts['recon'] / n:.6f}", f"{run_parts['grad'] / n:.6f}",
+                f"{run_parts['w_mean'] / n:.4f}", f"{run_parts['w_min'] / n:.4f}",
+                f"{run_parts['w_max'] / n:.4f}", f"{run_parts['edge_mean'] / n:.4f}",
             ])
             log.flush()
             print(
                 f"iter {it:6d} | loss {run_loss / n:.5f} | l1 {run_l1 / n:.5f} | "
+                f"recon {run_parts['recon'] / n:.5f} | grad {run_parts['grad'] / n:.5f} | "
                 f"lr {sched.get_last_lr()[0]:.2e} | {spi:.3f} s/iter"
                 + (f" | val PSNR {val_psnr:.3f}" if val_psnr != "" else "")
             )
             t_last, run_loss, run_l1, n = now, 0.0, 0.0, 0
+            run_parts = {k: 0.0 for k in run_parts}
         if it % args.checkpoint_every == 0 or it == args.iters:
             save_checkpoint({
                 "iter": it,
@@ -350,6 +404,8 @@ def main():
         "best_val_psnr": None if best_val_psnr == float("-inf") else best_val_psnr,
         "final_iter": args.iters,
     }, indent=2) + "\n")
+    manifest["elapsed_seconds"] = round(time.perf_counter() - t_start, 2)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"saved {out / 'final.pth'}")
 
 
