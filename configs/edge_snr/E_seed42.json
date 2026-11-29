@@ -14,10 +14,11 @@
   "checkpoint_every": 2000,
   "alpha": 1.0,
   "beta": 0.5,
-  "lambda_grad": 0.05,
+  "lambda_grad": 0.1,
   "fft_weight": 0.05,
   "loss": "edge_snr_grad",
   "purpose": "combined proposed variant; values are pilot starting points",
   "id": "E",
-  "out": "runs/edge_snr/E_seed42"
+  "out": "runs/edge_snr/E_seed42",
+  "note": "lambda_grad chosen from Kaggle pilot: grad/recon=0.293; 0.10*grad = 2.9% of recon"
 }

@@ -14,10 +14,11 @@
   "checkpoint_every": 2000,
   "alpha": 1.0,
   "beta": 0.0,
-  "lambda_grad": 0.05,
+  "lambda_grad": 0.1,
   "fft_weight": 0.05,
   "loss": "snr_grad",
   "purpose": "SNR + gradient preservation control; lambda_grad is a pilot value",
   "id": "C",
-  "out": "runs/edge_snr/C_seed42"
+  "out": "runs/edge_snr/C_seed42",
+  "note": "lambda_grad chosen from Kaggle pilot: grad/recon=0.293; 0.10*grad = 2.9% of recon"
 }
