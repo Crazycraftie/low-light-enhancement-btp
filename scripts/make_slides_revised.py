@@ -74,7 +74,7 @@ without damaging useful structure.
 
 Q: Is this only about aesthetics? A: No, surveillance and driving depend on machines reading the image; slide 16 shows
 that an off-the-shelf detector actually prefers raw images.""", "Motivation")
-    picture(s, ASSETS / "noise_zoom.png", 0.6, 1.5, 8.0, 4.4)
+    picture(s, ASSETS / "before_after.png", 0.6, 1.7, 8.0, 4.0)
     bullets(s, ["Low light reduces visibility and contrast",
                 "Noise grows as signal weakens",
                 "Colour shifts and detail loss affect people and models",
@@ -265,7 +265,7 @@ small differences between loss variants.""", "Results")
     table(s, rows, 0.6, 1.6, 12.1, [4.1, 2.4, 2.6, 3.0], size=13, row_h=0.6)
     text(s, 0.6, 5.0, 12.1, 1.0, "LOL-v2-real is excluded from independent interpretation: 91/100 test images occur in LOL-v1 Train.",
          15, BLUE, True)
-    picture(s, ASSETS / "grid_slides.png", 0.6, 5.5, 12.1, 1.4)
+    text(s, 0.6, 5.55, 12.1, 0.6, "Full qualitative grids and all baselines are in the report tables (Section V).", 14, INK2)
 
     # 15 ---------------------------------------------------------------- protocol findings
     s = slide("Reproducibility and protocol findings", """
@@ -282,7 +282,8 @@ Q: What is the fair GSAD number? A: The raw output under our protocol; the corre
                 f"{v('GSAD (GT-mean, authors protocol)','LOLv1','psnr',2)} dB on LOL-v1",
                 "91/100 LOL-v2-real test images overlap LOL-v1 training images",
                 "Common script, no ground truth at test time"], x=0.6, y=1.7, w=7.0, size=16)
-    picture(s, ASSETS / "overlap_pair.png", 7.9, 1.7, 4.8, 3.0)
+    pic = picture(s, ASSETS / "overlap_pair.png", 7.9, 1.7, 4.8, 3.0)
+    caption(s, 7.9, 0, 4.8, "LOL-v2-real test (left) = LOL-v1 train (right)", size=11, under=pic)
 
     # 16 ---------------------------------------------------------------- detection
     s = slide("Downstream object detection (ExDark)", """

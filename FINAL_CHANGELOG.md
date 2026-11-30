@@ -58,8 +58,10 @@ The earlier FFT/TTA experiments are labeled as separate; the TTA result is not u
 - Report built locally with Tectonic 0.17.0: 14 pages, no undefined citations or references. Rendered every page
   and inspected the contact sheet plus pages 10–12; float overlaps present in an early build were fixed by
   converting wide tables to `table*`.
-- Deck converted with LibreOffice: 22 pages; contact sheet and slides 8, 10, 11, 17, 19 inspected at full size.
-  Raw LaTeX strings on three slides were replaced with readable Unicode notation before final export.
+- Deck converted with LibreOffice: 22 pages; **all 22 slides inspected at full size**. Raw LaTeX strings on
+  slides 8, 10 and 11 were replaced with readable Unicode notation; slide 3 now uses the before/after pair instead of
+  repeating slide 4; the unreadable grid on slide 14 was removed in favour of a pointer to the report; slide 15 now
+  captions the duplicate image pair.
 - PDF metadata (title, author, subject) set in both final PDFs.
 
 ## Remaining caveats
