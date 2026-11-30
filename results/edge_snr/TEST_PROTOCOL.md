@@ -35,7 +35,7 @@ Metrics, fixed in advance: PSNR (primary), SSIM, LPIPS, dark-30% PSNR, Sobel edg
 - Report means with paired bootstrap 95% CIs and per-image wins/ties/losses.
 - A superiority claim requires the CI of the mean difference to exclude zero **and** a majority
   (>50 of 100, or >8 of 15) of images favouring the same method, after Holm correction over the
-  5 metrics within each dataset.
+  6 metrics within each dataset (PSNR, SSIM, LPIPS, dark PSNR, dark SSIM, Sobel edge error).
 - Otherwise the result is reported as **no detectable difference**; no subset, metric or method is
   selected after seeing test numbers.
 - The 10k A-vs-E contrast is the single confirmatory test. The 20k contrast and P-vs-A are
@@ -45,3 +45,10 @@ Metrics, fixed in advance: PSNR (primary), SSIM, LPIPS, dark-30% PSNR, Sobel edg
 
 In the notebook: `STAGE = 'test'`, `EVAL_TEST = True`, Save & Run All once. Download the state zip.
 Analysis is produced by `scripts/edge_snr_test_report.py` (written before the run).
+
+## Post-run note (transparency, no decision change)
+
+The pre-written report script (`scripts/edge_snr_test_report.py`) uses **six** metrics; the
+protocol draft said "five" by mistake. Re-running Holm with five does not change any decision:
+primary PSNR E−A p_Holm = 0.069 (five) or 0.086 (six), both > 0.05; LOLv1-test edge error
+p_Holm = 1.6e-4 (five) or 1.9e-4 (six), both < 0.05.

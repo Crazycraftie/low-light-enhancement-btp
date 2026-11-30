@@ -1,0 +1,22 @@
+method,dataset,dark_frac,n_images,dark_psnr,dark_ssim
+FT-A control (L1),LOLv1,0.3,15,24.8947,0.7769
+FT-B SNR-L1 (mine),LOLv1,0.3,15,24.9097,0.7771
+FT-C L1+FFT,LOLv1,0.3,15,24.8904,0.7769
+FT-D SNR-L1+FFT,LOLv1,0.3,15,24.9060,0.7770
+GSAD,LOLv1,0.3,15,24.1457,0.7897
+LLFormer,LOLv1,0.3,15,24.2630,0.7484
+Retinexformer,LOLv1,0.3,15,25.3051,0.7791
+Retinexformer (my training),LOLv1,0.3,15,23.9635,0.7610
+SCI,LOLv1,0.3,15,16.1294,0.4024
+SNR-Aware (released),LOLv1,0.3,15,24.9565,0.7788
+Zero-DCE,LOLv1,0.3,15,17.4155,0.4336
+A-20k-LOLv1-test,LOLv1-test,0.3,15,24.9641,0.7783
+A-LOLv1-test,LOLv1-test,0.3,15,24.8947,0.7769
+E-20k-LOLv1-test,LOLv1-test,0.3,15,24.9707,0.7784
+E-LOLv1-test,LOLv1-test,0.3,15,24.9074,0.7771
+P-LOLv1-test,LOLv1-test,0.3,15,25.3051,0.7791
+A-20k-LOLv2-syn-test,LOLv2-syn-test,0.3,100,20.2840,0.7146
+A-LOLv2-syn-test,LOLv2-syn-test,0.3,100,20.3506,0.7155
+E-20k-LOLv2-syn-test,LOLv2-syn-test,0.3,100,20.2898,0.7139
+E-LOLv2-syn-test,LOLv2-syn-test,0.3,100,20.3413,0.7144
+P-LOLv2-syn-test,LOLv2-syn-test,0.3,100,20.1517,0.7075

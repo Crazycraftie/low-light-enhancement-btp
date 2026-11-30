@@ -48,7 +48,7 @@ def main():
             print(f"{m:8s} " + " ".join(f"{sum(v.values())/len(v):10.5f}" for v in vals.values()))
 
         primary_pvals = []
-        for ref, new, question in CONTRASTS:
+        for new, ref, question in CONTRASTS:
             print(f"\n--- {new} - {ref}: {question} ---")
             for name, folder, col, _ in METRICS:
                 a, b = load(folder, ref, ds, col), load(folder, new, ds, col)
@@ -59,11 +59,11 @@ def main():
                 print(f"  {name:11s} {s['mean']:+9.5f} [{s['ci_lo']:+.5f},{s['ci_hi']:+.5f}]{star} "
                       f"median {s['median']:+9.5f} W/L {s['wins']}/{s['losses']} "
                       f"p_t={s['p_ttest']:.3g}")
-                if (ref, new) == ("A", "E"):
+                if (new, ref) == ("E", "A"):
                     primary_pvals.append(s["p_ttest"])
         if primary_pvals:
             adj = holm(primary_pvals)
-            print("\n  Holm-adjusted p (E vs A, 5 metrics): " +
+            print("\n  Holm-adjusted p (E vs A, 6 metrics): " +
                   ", ".join(f"{n}={p:.3g}" for (n, _, _, _), p in zip(METRICS, adj)))
             print("  Superiority requires CI excluding 0 AND >50/100 (or >8/15) image wins "
                   "AND Holm p < 0.05; otherwise report 'no detectable difference'.")
