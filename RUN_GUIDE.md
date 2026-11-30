@@ -139,3 +139,14 @@ STAGE='eval20k'   # after dur20k finishes; EVAL_TEST stays False
 
 The 10k vs 20k gap comparison decides whether the small PSNR advantage is a budget effect.
 `EVAL_TEST` stays False until that decision is written down.
+
+## 20k outcome (see results/edge_snr/DURABILITY.md)
+
+The 10k PSNR gap (+0.0209 dB for E over A) vanished at 20k (−0.0001 dB, CI [−0.016,+0.023]):
+A-20k = 16.0103, E-20k = 16.0102. It was a fixed-budget effect, not a robust loss effect.
+The gradient term's edge-error benefit survives but shrinks (−0.00004 at 20k vs −0.00012 at 10k).
+Do not claim E is the better loss without this caveat. Test sets remain untouched.
+
+The pretrained control P is still missing. It has its own minimal stage:
+`STAGE='eval_pre'` (~1 min, no training, no state zip required). Re-import the notebook so
+cell 1 prints HEAD `170044c` or newer before running it.
