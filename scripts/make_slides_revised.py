@@ -267,6 +267,20 @@ small differences between loss variants.""", "Results")
          15, BLUE, True)
     text(s, 0.6, 5.55, 12.1, 0.6, "Full qualitative grids and all baselines are in the report tables (Section V).", 14, INK2)
 
+    # 15 ---------------------------------------------------------------- qualitative results
+    s = slide("Qualitative results: LOL-v1 examples", """
+SAY: This is the qualitative grid from the project's evaluation images: the dark input, Zero-DCE, SCI, Retinexformer
+and the fine-tuned SNR run on two LOL-v1 test images. Top row is the input and methods; bottom row shows the same
+methods on a second image. Values on the previous slide and in the report are the quantitative evidence; this slide
+only illustrates what the outputs look like. The detector result on slide 17 is a reminder that looking better does
+not automatically help a machine.
+
+Q: Are these cherry-picked? A: They are the fixed examples used throughout the project's qualitative grids, not
+selected after seeing the extension test statistics. The extension-specific map examples are in the report, Fig. 11.""", "Results")
+    picture(s, ASSETS / "grid_slides.png", 0.6, 1.4, 12.1, 5.2)
+    text(s, 0.6, 6.65, 12.1, 0.3, "Input · Zero-DCE · SCI · Retinexformer · FT SNR-L1 — qualitative illustration, not an evaluation.",
+         11, INK2)
+
     # 15 ---------------------------------------------------------------- protocol findings
     s = slide("Reproducibility and protocol findings", """
 SAY: Three findings matter more than small PSNR differences. First, released Retinexformer weights reproduce the paper

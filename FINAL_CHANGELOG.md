@@ -32,10 +32,10 @@ Editable sources and PDFs before this revision are in `backup/pre_handoff/` (git
 ## Presentation — `scripts/make_slides_revised.py` → 22 slides
 
 `presentation/presentation_final_revised.pptx` and `.pdf`, same blue theme and identity.
-Structure follows the handoff: overview, motivation, field evolution, recent work, objectives, Retinex,
-Retinexformer, existing SNR, extension method, A–E matrix, data protocol, baselines, protocol findings,
-detection, held-out PSNR, diagnostics, 20k + domain shift, efficiency + separate self-ensemble,
-limitations, conclusion. Every slide has speaker notes, exported to `presentation/viva_prep_revised.md`.
+Structure follows the handoff (23 slides): overview, motivation, field evolution, recent work, objectives,
+Retinex, Retinexformer, existing SNR, extension method, A–E matrix, data protocol, baselines,
+**dedicated qualitative results slide**, protocol findings, detection, held-out PSNR, diagnostics,
+20k + domain shift, efficiency + separate self-ensemble, limitations, conclusion. Every slide has speaker notes, exported to `presentation/viva_prep_revised.md`.
 The earlier FFT/TTA experiments are labeled as separate; the TTA result is not used as evidence for the new loss.
 
 ## Data sources and audit
@@ -58,10 +58,10 @@ The earlier FFT/TTA experiments are labeled as separate; the TTA result is not u
 - Report built locally with Tectonic 0.17.0: 14 pages, no undefined citations or references. Rendered every page
   and inspected the contact sheet plus pages 10–12; float overlaps present in an early build were fixed by
   converting wide tables to `table*`.
-- Deck converted with LibreOffice: 22 pages; **all 22 slides inspected at full size**. Raw LaTeX strings on
+- Deck converted with LibreOffice: 23 pages; **all slides inspected at full size**. Raw LaTeX strings on
   slides 8, 10 and 11 were replaced with readable Unicode notation; slide 3 now uses the before/after pair instead of
-  repeating slide 4; the unreadable grid on slide 14 was removed in favour of a pointer to the report; slide 15 now
-  captions the duplicate image pair.
+  repeating slide 4; slide 14 points to the report tables; slide 15 is a dedicated, readable qualitative results grid;
+  slide 16 captions the duplicate image pair.
 - PDF metadata (title, author, subject) set in both final PDFs.
 
 ## Remaining caveats

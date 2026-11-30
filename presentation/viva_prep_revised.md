@@ -167,6 +167,19 @@ small differences between loss variants.
 
 ## Slide 15 — RESULTS
 
+SAY: This is the qualitative grid from the project's evaluation images: the dark input, Zero-DCE, SCI, Retinexformer
+and the fine-tuned SNR run on two LOL-v1 test images. Top row is the input and methods; bottom row shows the same
+methods on a second image. Values on the previous slide and in the report are the quantitative evidence; this slide
+only illustrates what the outputs look like. The detector result on slide 17 is a reminder that looking better does
+not automatically help a machine.
+
+Q: Are these cherry-picked? A: They are the fixed examples used throughout the project's qualitative grids, not
+selected after seeing the extension test statistics. The extension-specific map examples are in the report, Fig. 11.
+
+----------------------------------------------------------------------------------------------------
+
+## Slide 16 — RESULTS
+
 SAY: Three findings matter more than small PSNR differences. First, released Retinexformer weights reproduce the paper
 to within about 0.01 dB on both paired sets. Second, the released GSAD test script rescales outputs to the
 ground-truth mean brightness; that correction is worth several dB and is not available at inference. Third, 91 of the
@@ -177,7 +190,7 @@ Q: What is the fair GSAD number? A: The raw output under our protocol; the corre
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 16 — RESULTS
+## Slide 17 — RESULTS
 
 SAY: A COCO-pretrained YOLOv8m is applied without adaptation to raw and enhanced ExDark images. Raw images score the
 highest mAP50; every enhancer lowers it, mainly through recall. On the 200-image subset the same pattern holds.
@@ -188,7 +201,7 @@ statistics in ways that move inputs away from its training distribution.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 17 — EXTENSION
+## Slide 18 — EXTENSION
 
 SAY: The primary contrast is E versus A at 10k, with a rule frozen before the test: bootstrap interval entirely above
 zero, a strict majority of image wins, and Holm-adjusted p below 0.05 over six metrics. On LOL-v2-syn test E is
@@ -200,7 +213,7 @@ Q: Why not report the +0.0165 dB as a win? A: Because the majority and multiplic
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 18 — EXTENSION
+## Slide 19 — EXTENSION
 
 SAY: Two secondary results pass the frozen rule in opposite directions. On LOL-v1 test the custom Sobel edge-error
 metric is lower for E on all 15 images, about 0.01166 to 0.01161, Holm p 0.00019. It is small, custom, related to the
@@ -212,7 +225,7 @@ Q: Is the edge metric a standard benchmark? A: No, it is our Sobel gradient-magn
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 19 — EXTENSION
+## Slide 20 — EXTENSION
 
 SAY: Fresh 20k runs of A and E show no PSNR advantage for E: 16.6647 versus 16.6594 on LOL-v2-syn test and 24.4248
 versus 24.4223 on LOL-v1 test, both intervals including zero. Descriptive 20k secondary metrics actually favour A on
@@ -225,7 +238,7 @@ diagnostic, not an overall quality gain.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 20 — RESULTS
+## Slide 21 — RESULTS
 
 SAY: Speed was measured on one Tesla T4 at 600 by 400. SCI is fastest but low quality; Retinexformer gives the best
 quality per millisecond; GSAD is far slower because it runs one network pass per diffusion step. The earlier 8-way
@@ -236,7 +249,7 @@ Q: Is TTA free? A: No, it costs about eight times inference time; it adds no par
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 21 — DISCUSSION
+## Slide 22 — DISCUSSION
 
 SAY: The A–E runs use one seed; LOL-v1 test has only 15 images and LOL-v2-syn test 100. The Sobel diagnostic is custom
 and tied to the gradient objective, and the target-edge map needs paired clean targets during training. Edge
@@ -249,7 +262,7 @@ and detectors adapted to enhanced inputs. No further runs were needed to settle 
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 22 — CONCLUSION
+## Slide 23 — CONCLUSION
 
 SAY: I reproduced Retinexformer and multiple baselines under a shared protocol, exposed benchmark and evaluation
 caveats, and showed that visual enhancement does not automatically help a frozen detector. I then tested five matched
