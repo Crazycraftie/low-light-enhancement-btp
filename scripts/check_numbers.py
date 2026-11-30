@@ -28,7 +28,7 @@ R = ROOT / "results"
 
 def rounds(x):
     out = set()
-    for nd in range(0, 5):
+    for nd in range(0, 6):
         out.add(f"{x:.{nd}f}")
         out.add(f"{abs(x):.{nd}f}")
     return out
@@ -69,6 +69,36 @@ def allowed_values():
     # mean NIQE over LIME/DICM/MEF (ablation table)
     for m in ["Retinexformer", "FT-A control (L1)", "FT-B SNR-L1 (mine)", "FT-C L1+FFT", "FT-D SNR-L1+FFT"]:
         derived[f"niqe_mean_{m}"] = sum(float(res[(m, d)]["niqe"]) for d in ["LIME", "DICM", "MEF"]) / 3
+    # Extension study: means and paired differences computed from the per-image CSVs.
+    def ext_mean(folder, method, dataset, col):
+        path = R / folder / f"{method}-{dataset}_{dataset}.csv"
+        if not path.exists():
+            return 0.0
+        vals = [float(r[col]) for r in csv.DictReader(open(path))]
+        return sum(vals) / len(vals) if vals else 0.0
+
+    ext = {}
+    for m in "ABCDE":
+        ext[f"edge10_{m}"] = ext_mean("per_image_edge", m, "LOLv2-syn-val", "edge_error")
+    for m, tag in (("A", "A-20k"), ("E", "E-20k")):
+        ext[f"edge20_{tag}"] = ext_mean("per_image_edge", tag, "LOLv2-syn-val", "edge_error")
+        for col, folder, key in (("psnr", "per_image", "psnr"),
+                                 ("ssim", "per_image", "ssim"),
+                                 ("lpips", "per_image", "lpips"),
+                                 ("dark_psnr", "per_image_dark", "dark_psnr")):
+            ext[f"{key}_20k_gap"] = (ext_mean(folder, tag, "LOLv2-syn-val", col)
+                                      - ext_mean(folder, m, "LOLv2-syn-val", col))
+    ext["edge_gap10"] = ext["edge10_E"] - ext["edge10_A"]
+    ext["edge_gap20"] = ext["edge20_E-20k"] - ext["edge20_A-20k"]
+    for ds in ("LOLv2-syn-test", "LOLv1-test"):
+        for m in ("P", "A", "E", "A-20k", "E-20k"):
+            ext[f"psnr_{ds}_{m}"] = ext_mean("per_image", m, ds, "psnr")
+            ext[f"edge_{ds}_{m}"] = ext_mean("per_image_edge", m, ds, "edge_error")
+        ext[f"E_minus_A_{ds}"] = ext[f"psnr_{ds}_E"] - ext[f"psnr_{ds}_A"]
+        ext[f"E20_minus_A20_{ds}"] = ext[f"psnr_{ds}_E-20k"] - ext[f"psnr_{ds}_A-20k"]
+        ext[f"A_minus_P_{ds}"] = ext[f"psnr_{ds}_A"] - ext[f"psnr_{ds}_P"]
+    derived.update(ext)
+
     for v in derived.values():
         ok |= rounds(v)
     # repro deltas (ours - reported), same protocol

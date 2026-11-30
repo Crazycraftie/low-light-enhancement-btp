@@ -18,6 +18,17 @@ study on ExDark. Final deliverables: `report/report.pdf`, `presentation/final.pp
 
 Full numbers, tables and figures are in `results/`.
 
+## Extension study (negative result)
+
+A pre-registered extension investigates target-edge-conditioned SNR weighting and gradient preservation
+under audited external validation, a 20k durability check and one held-out test evaluation. The 10k PSNR
+advantage does not survive longer training or the held-out test: the primary contrast returns **no detectable
+PSNR difference**. The only result passing the frozen rule is a small Sobel edge-error reduction on all
+15 LOL-v1 test images; dark-region SSIM is significantly worse on 79/100 LOL-v2-syn test images. The dominant
+effect is fine-tuning itself: **+0.4190 dB** on LOL-v2-syn test but **−0.8412 dB** on LOL-v1 test relative to
+the untouched checkpoint. Full analysis: `results/edge_snr/VALIDATION.md`, `DURABILITY.md`, `TEST_PROTOCOL.md`
+and `TEST_RESULTS.md`; the same findings are in Section VI of `report/main.tex`.
+
 ## Repository layout
 
 ```

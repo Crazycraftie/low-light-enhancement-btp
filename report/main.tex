@@ -35,12 +35,16 @@ LOL-v1 result (25.15 vs.\ 25.16~dB), whereas re-training from scratch with the o
 23.10~dB. We show that the published numbers of a diffusion baseline rely on a ground-truth brightness correction
 worth 4--8.5~dB, that 91 of the 100 LOL-v2-real test images also appear in the LOL-v1 training set, and that no
 enhancer improves zero-shot detection on ExDark (mAP50 0.662 on raw images vs.\ at most 0.603 after enhancement).
-Finally, we report two positive, evidence-backed findings. A noise-aware, SNR-weighted training loss, tested in a
-controlled fine-tuning experiment against an otherwise identical control, yields a consistent and statistically
-significant improvement precisely in the dark regions it targets (13 of 15 test images, one-sided sign test
-$p=0.004$, with a consistent $+0.01$ to $+0.05$~dB per image), while preserving whole-image fidelity. In addition,
-the official 8-way self-ensemble applied to the released Retinexformer on LOL-v2-syn raises PSNR from 25.6693 to
-25.8269~dB ($+0.1576$~dB; 64 of 100 images, sign test $p=0.0066$) without any re-training.
+Finally, we report two positive, evidence-backed findings obtained in the original small-scale protocol. A
+noise-aware, SNR-weighted training loss, tested in a controlled fine-tuning experiment against an otherwise identical
+control, yields a consistent and statistically significant improvement precisely in the dark regions it targets (13 of
+15 test images, one-sided sign test $p=0.004$, with a consistent $+0.01$ to $+0.05$~dB per image), while preserving
+whole-image fidelity. In addition, the official 8-way self-ensemble applied to the released Retinexformer on LOL-v2-syn
+raises PSNR from 25.6693 to 25.8269~dB ($+0.1576$~dB; 64 of 100 images, sign test $p=0.0066$) without re-training.
+A later, pre-registered extension tests target-edge-conditioned SNR weighting and gradient preservation at a larger
+scale. Its 10k validation PSNR gain does not survive 20k training or the held-out test, so we report a negative result:
+loss design has a much smaller effect than fine-tuning itself, which gains 0.4190~dB on LOL-v2-syn test but loses
+0.8412~dB on LOL-v1 test relative to the untouched checkpoint.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -121,6 +125,9 @@ one script on three paired and three unpaired test sets, with every number match
 significant gain in the darkest 30\% of pixels while preserving whole-image fidelity.
 \item A training-free improvement obtained by the official 8-way self-ensemble, which raises LOL-v2-syn PSNR by
 0.1576~dB without changing the model weights.
+\item A pre-registered extension that investigates target-edge-conditioned weighting and gradient preservation with
+audited external validation, a 20k durability check and one held-out evaluation, reported as a negative result with
+one small positive structural diagnostic (Section~\ref{sec:extension}).
 \end{itemize}
 Section~\ref{sec:background} gives background, Section~\ref{sec:method} the methods, Section~\ref{sec:setup} the
 experimental setup and Section~\ref{sec:results} the results. Section~\ref{sec:discussion} discusses limitations,
@@ -496,6 +503,108 @@ Retinexformer + self-ensemble & \textbf{25.8269} & \textbf{0.9332} & \textbf{0.0
 \end{tabular}
 \end{table}
 
+
+% =====================================================================================================
+\section{Extension: Target-Edge-Conditioned Weighting}\label{sec:extension}
+
+The dark-region result of Section~\ref{sec:results} was obtained on 15 LOL-v1 test images. To test whether it
+generalises, we ran a second, pre-registered study with audited external validation, a longer training budget and a
+single held-out test evaluation. We treat this as a separate experiment: the earlier result is not retracted, but its
+scope is limited by the protocol that produced it.
+
+\subsection{Design and Controls}
+Five otherwise identical fine-tuning runs start from the same released \texttt{LOL\_v1.pth}: A (plain $\ell_1$), B
+(SNR weighting), C (SNR + gradient), D (edge-conditioned SNR), E (edge-conditioned SNR + gradient). The edge score is
+the tie-aware rank of a Sobel magnitude map computed from the \emph{clean training target}, normalised by the Sobel
+kernel sum; with $\beta=0.5$ it reduces the extra SNR weight only where the target is confidently flat-edged. The
+gradient term is the mean absolute Sobel difference between prediction and target, back-propagated through the
+prediction only. Both weight maps are detached, and neither target edge nor gradient is used at inference: this is
+target-conditioned training weighting, not a correction of the noise estimator or an architectural change. The
+coefficients were fixed before the main runs: $\beta=0.5$ was carried over and $\lambda_{\mathrm{grad}}=0.10$ was
+selected in a pilot where $\mathrm{grad}/\mathrm{recon}=0.293$, so the term contributes about 2.9\% of the
+reconstruction loss. $\beta=0$ reduces exactly to B and $\lambda_{\mathrm{grad}}=0$ to the non-gradient variant.
+
+All runs use 485 LOL-v1 training pairs, batch 8, crop $128\times128$, learning rate $2\!\times\!10^{-5}$ and seed 42.
+Validation uses 100 pairs from LOL-v2-syn \emph{Train}, selected after exact-hash and perceptual-hash auditing against
+LOL-v1 Train/Test and LOL-v2-syn Test; LOL-v1's 15 test images are never used for selection because the starting
+checkpoint was already trained on that set. The 10k runs were followed by fresh 20k runs of A and E (not resumed, so
+the cosine schedule keeps the same shape). Every decision rule was written before the held-out test was touched.
+
+\subsection{Validation and Durability}
+At 10k, E leads A on full-image PSNR (15.9317 vs.\ 15.9108~dB), SSIM (0.7651 vs.\ 0.7642) and our Sobel edge-error
+diagnostic (0.02210 vs.\ 0.02222). The gain is small and heterogeneous: the median per-image PSNR difference is
+approximately zero and E wins 49 of 100 images. The effect is attributable to components: the gradient term lowers
+edge error on 85 of 100 images (C vs.\ B) and 89 of 100 (E vs.\ D), whereas edge conditioning alone improves PSNR
+slightly but worsens SSIM on 71 of 100 images and LPIPS on 76 of 100 relative to B.
+
+\begin{table}[t]
+\centering
+\caption{Controlled 10k fine-tuning on the audited 100-pair external validation set. Dark PSNR is measured on the
+darkest 30\% of the input; edge error is our Sobel diagnostic (lower is better).}
+\label{tab:extval}
+\begin{tabular}{l c c c c c}
+\toprule
+Variant & PSNR (dB) & SSIM & LPIPS & Dark PSNR & Edge error \\
+\midrule
+A: $\ell_1$              & 15.9108 & 0.7642 & 0.2394 & 18.8611 & 0.02222 \\
+B: SNR                   & 15.9217 & 0.7650 & 0.2387 & 18.8513 & 0.02219 \\
+C: SNR + grad            & 15.9241 & 0.7651 & 0.2387 & 18.8514 & 0.02212 \\
+D: edge-SNR              & 15.9252 & 0.7647 & 0.2390 & 18.8515 & 0.02221 \\
+E: edge-SNR + grad       & \textbf{15.9317} & \textbf{0.7651} & 0.2388 & 18.8519 & \textbf{0.02210} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Doubling the budget removes the advantage. At 20k, A reaches 16.0103~dB and E 16.0102~dB; the paired difference is
+$-0.0001$~dB with a bootstrap 95\% interval $[-0.0161,+0.0232]$ that includes zero, and E wins only 42 of 100 images.
+From 10k to 20k, A gains 0.0994~dB and E gains 0.0785~dB: the 10k gap is a fixed-budget effect, not a persistent
+property of the loss. The edge-error benefit also shrinks from $-0.00012$ to $-0.00004$, and E becomes worse than A
+on LPIPS by 0.00030 on 77 of 100 images. We therefore call E the winner at 10k only and do not claim convergence.
+
+\subsection{Held-Out Test and the Frozen Decision Rule}
+One confirmatory evaluation followed. The frozen rule required, for each metric, a bootstrap confidence interval of
+the paired mean difference excluding zero, a strict majority of images favouring one method, and Holm-adjusted
+$p<0.05$ across six metrics; otherwise the result had to be reported as no detectable difference.
+
+\begin{table}[t]
+\centering
+\caption{Single held-out evaluation. Values are PSNR in dB; P is the untouched official checkpoint. A and E are 10k
+runs, A-20k and E-20k are fresh 20k runs. The full metric tables are in \texttt{results/edge\_snr/TEST\_RESULTS.md}.}
+\label{tab:exttest}
+\begin{tabular}{l c c c c c}
+\toprule
+Dataset & P & A & E & A-20k & E-20k \\
+\midrule
+LOL-v2-syn test (100) & 16.1900 & 16.6090 & 16.6255 & \textbf{16.6647} & 16.6594 \\
+LOL-v1 test (15)      & \textbf{25.1532} & 24.3120 & 24.3175 & 24.4248 & 24.4223 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The primary contrast E--A gives $+0.0165$~dB on LOL-v2-syn test, but E wins only 46 of 100 images and the
+Holm-adjusted $p$ exceeds 0.05; on LOL-v1 test the difference is $+0.0055$~dB with an interval including zero. The
+rule therefore returns \emph{no detectable PSNR difference} on both test sets. Two secondary results pass the rule:
+E has lower Sobel edge error than A on all 15 LOL-v1 test images (0.01166 vs.\ 0.01161, about 0.4\% relative), and
+E has \emph{worse} dark-region SSIM than A on 79 of 100 LOL-v2-syn test images (0.7144 vs.\ 0.7155). The first is a
+small effect on our own diagnostic; the second is a genuine regression. At 20k the PSNR differences remain
+inconclusive ($-0.0053$~dB on syn test, $-0.0024$~dB on LOL-v1 test).
+
+\subsection{Dataset-Dependent Fine-Tuning Trade-Off}
+The largest effect in the extension is not the loss but the decision to fine-tune at all. Relative to P, L1
+fine-tuning gains 0.4190~dB on LOL-v2-syn test (71 of 100 images) but loses 0.8412~dB on LOL-v1 test (11 of 15
+images). P scores 25.1532~dB on LOL-v1 test, reproducing the published Retinexformer result exactly, which also
+validates our inference pipeline. Continued training on the 485 LOL-v1 pairs therefore improves transfer to the
+synthetic target domain at a measurable cost on the source-domain test set, and this trade-off is an order of
+magnitude larger than any difference among A--E. We call it a dataset-dependent fine-tuning trade-off and do not
+claim a general domain-adaptation method.
+
+\emph{Implications.} The extension does not establish edge-conditioned SNR weighting as an improved enhancement
+method. It shows instead that a targeted structural term can move a gradient-based diagnostic without improving
+pixel fidelity or perceptual quality, and that an effect visible at one training budget can vanish at another. We
+report the negative result, the significant dark-SSIM regression and the fine-tuning trade-off alongside the small
+edge-error win. All tables are regenerated by \texttt{scripts/edge\_snr\_report.py},
+\texttt{scripts/edge\_snr\_durability.py} and \texttt{scripts/edge\_snr\_test\_report.py} from the per-image CSVs.
+
 % =====================================================================================================
 \section{Discussion and Limitations}\label{sec:discussion}
 \emph{What worked.} Running all methods through one protocol exposed effects that published tables hide: an evaluation
@@ -515,6 +624,14 @@ with a localized, image-consistent benefit.
 LOL-v2-syn rose. With 485 training images, extra training moves the model away from a released checkpoint that appears
 unusually good---consistent with our re-training (23.10~dB) and the independent 23.45~dB report. Because A and B are
 affected equally, the A--B comparison remains fair.
+
+
+\emph{Scope of the dark-region finding.} The 13-of-15 result in Section~\ref{sec:results} was measured on the small
+LOL-v1 test set. The larger extension (Section~\ref{sec:extension}) uses a 100-pair audited external validation set
+and held-out test sets, and does not reproduce a dark-region benefit: dark PSNR is slightly lower for the weighted
+variants at 10k and dark-region SSIM is significantly lower for E on LOL-v2-syn test. These are different protocols
+and sample sizes, so the earlier observation should be read as a small-sample result, not a general property of the
+SNR loss. The same section shows that the fine-tuning shift itself dominates all loss differences.
 
 \emph{Limitations.} LOL-v1 has only 15 test images, so small differences in average PSNR are hard to resolve
 statistically; training was limited by the free GPU quota (about 30 hours per week); the detection study uses one
@@ -542,8 +659,13 @@ statistically significant improvement exactly where it is targeted: the darkest 
 $p=0.004$, $+0.01$ to $+0.05$~dB per image), with whole-image fidelity preserved at 24.31--24.32~dB. Second, the
 official 8-way test-time self-ensemble raises released-Retinexformer PSNR on LOL-v2-syn from 25.6693 to
 25.8269~dB ($+0.1576$~dB, 64 of 100 images, sign test $p=0.0066$) without any re-training. Together these results
-show that making the loss aware of noise, and ensembling at inference, are effective low-cost ways to improve
-low-light enhancement under a transparent evaluation protocol.
+show that making the loss aware of noise, and ensembling at inference, were effective low-cost ways to improve
+low-light enhancement in the original protocol. The extension in Section~\ref{sec:extension} deliberately tests the
+limits of that claim: with audited external validation, a 20k durability check and one frozen held-out evaluation,
+target-edge-conditioned weighting gives no reliable PSNR gain, and the fine-tuning shift between datasets is far
+larger than any difference between loss variants. The defensible contribution is therefore the controlled
+investigation itself---including its negative result---and the observation that pixel fidelity, structural error and
+perceptual distance need not rank methods in the same order.
 
 \FloatBarrier
 \bibliographystyle{IEEEtran}
