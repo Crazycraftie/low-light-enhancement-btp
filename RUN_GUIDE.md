@@ -113,3 +113,17 @@ STAGE='eval20k'   # after dur20k finishes; EVAL_TEST stays False
 - Compare `A-20k` vs `E-20k` with `scripts/snr_loss_compare.py --dataset LOLv2-syn-val`,
   then compare the 10k and 20k gaps. Only after this is frozen may the test sets be evaluated.
 - Source configs: `configs/edge_snr/dur20k/{A,E}_seed42.json`.
+
+## Cheap additions from the validation review
+
+- **Pretrained control (P)**: `STAGE='eval20k'` now evaluates the untouched official
+  `LOL_v1.pth` on the same 100 validation images before evaluating A-20k/E-20k. This answers
+  "how much did fine-tuning change anything?" and is the missing zero-fine-tuning control.
+  If P already beats the fine-tuned variants, the story must be rewritten as an adaptation
+  result, not an improvement result.
+- **Illustrative images**: `scripts/select_visual_cases.py` fixes the selection rules in writing
+  (extreme edge gains C−B, extreme edge losses D−B, extreme PSNR gains/losses E−A) and stores the
+  filenames in `results/edge_snr/visual_cases.json`. `eval20k` copies those images into the state
+  zip. They are illustrations only — the statistics are the evidence.
+- **Second seed**: not yet added. If run, include **all five** variants at seed 123; comparing
+  seed-2 B/C/D/E against seed-1 A would confound seed with loss. Decide after the 20k result.

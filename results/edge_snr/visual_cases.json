@@ -1,0 +1,22 @@
+{
+  "edge_best_C_over_B": [
+    "r0281b52at",
+    "r039a851bt",
+    "r01cf60c7t"
+  ],
+  "edge_worst_D_over_B": [
+    "r0438eb97t",
+    "r039a851bt",
+    "r01a5f38at"
+  ],
+  "psnr_biggest_gain_E_over_A": [
+    "r039a851bt",
+    "r0282ca06t",
+    "r03bf5648t"
+  ],
+  "psnr_biggest_loss_E_over_A": [
+    "r02210c2at",
+    "r0191aaf4t",
+    "r03aa5df1t"
+  ]
+}
