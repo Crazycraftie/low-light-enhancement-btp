@@ -1,0 +1,49 @@
+contrast,question,metric,better,n,mean,ci_lo,ci_hi,median,wins,ties,losses,p_sign,p_ttest
+B-A,SNR weighting replaces L1,psnr,higher,100,0.010816,-0.003198,0.027924,-0.002134,48,0,52,0.764353,0.177473
+B-A,SNR weighting replaces L1,ssim,higher,100,0.00077,0.00029,0.001375,0.000253,60,0,40,0.056888,0.007036
+B-A,SNR weighting replaces L1,lpips,lower,100,-0.000638,-0.000983,-0.000322,-0.000367,23,0,77,0.0,0.000263
+B-A,SNR weighting replaces L1,dark_psnr,higher,100,-0.009729,-0.021481,0.000849,-0.0088,36,0,64,0.006637,0.097068
+B-A,SNR weighting replaces L1,dark_ssim,higher,100,-0.000413,-0.000776,-8.7e-05,-0.0002,42,4,54,0.261469,0.020737
+B-A,SNR weighting replaces L1,edge_error,lower,100,-2.7e-05,-5.5e-05,-3e-06,2e-06,50,0,50,1.0,0.049721
+C-A,SNR weighting + gradient term,psnr,higher,100,0.013287,-0.003238,0.031691,-0.004054,45,0,55,0.368202,0.136948
+C-A,SNR weighting + gradient term,ssim,higher,100,0.000927,0.000287,0.001684,0.000376,61,0,39,0.0352,0.010948
+C-A,SNR weighting + gradient term,lpips,lower,100,-0.000693,-0.00118,-0.000255,-0.000242,36,0,64,0.006637,0.004119
+C-A,SNR weighting + gradient term,dark_psnr,higher,100,-0.009623,-0.025222,0.005947,-0.01245,36,1,63,0.008634,0.236709
+C-A,SNR weighting + gradient term,dark_ssim,higher,100,-0.000515,-0.000981,-6e-05,-0.0002,41,2,57,0.129293,0.033062
+C-A,SNR weighting + gradient term,edge_error,lower,100,-0.000105,-0.000162,-5.8e-05,-3.1e-05,31,1,68,0.000255,0.000155
+D-A,edge-protected SNR weighting,psnr,higher,100,0.014331,0.002609,0.028606,-0.000571,48,0,52,0.764353,0.036978
+D-A,edge-protected SNR weighting,ssim,higher,100,0.000482,8.5e-05,0.000985,8.7e-05,54,0,46,0.484118,0.039695
+D-A,edge-protected SNR weighting,lpips,lower,100,-0.000351,-0.000621,-0.000115,-0.000128,36,0,64,0.006637,0.007862
+D-A,edge-protected SNR weighting,dark_psnr,higher,100,-0.009571,-0.017707,-0.002191,-0.00845,34,0,66,0.00179,0.020033
+D-A,edge-protected SNR weighting,dark_ssim,higher,100,-0.000635,-0.000952,-0.000365,-0.0003,30,6,64,0.000588,5.8e-05
+D-A,edge-protected SNR weighting,edge_error,lower,100,-1.5e-05,-3.6e-05,2e-06,5e-06,57,1,42,0.15907,0.126732
+E-A,edge-protected SNR + gradient (full),psnr,higher,100,0.020881,0.005409,0.038826,-0.000111,49,0,51,0.920411,0.015816
+E-A,edge-protected SNR + gradient (full),ssim,higher,100,0.000847,0.000258,0.001575,0.000228,58,0,42,0.133211,0.01316
+E-A,edge-protected SNR + gradient (full),lpips,lower,100,-0.000577,-0.001056,-0.000159,-7e-05,45,0,55,0.368202,0.01294
+E-A,edge-protected SNR + gradient (full),dark_psnr,higher,100,-0.009204,-0.021684,0.003627,-0.00885,35,0,65,0.003518,0.162449
+E-A,edge-protected SNR + gradient (full),dark_ssim,higher,100,-0.000794,-0.001206,-0.000405,-0.0003,35,3,62,0.007959,0.000262
+E-A,edge-protected SNR + gradient (full),edge_error,lower,100,-0.000118,-0.00018,-6.8e-05,-3.4e-05,23,2,75,0.0,7.7e-05
+C-B,"gradient term alone, on top of SNR",psnr,higher,100,0.002471,-0.013517,0.014341,0.001916,60,0,40,0.056888,0.728642
+C-B,"gradient term alone, on top of SNR",ssim,higher,100,0.000157,-0.000319,0.00059,0.000151,61,0,39,0.0352,0.502872
+C-B,"gradient term alone, on top of SNR",lpips,lower,100,-5.5e-05,-0.000334,0.000211,-9e-06,48,0,52,0.764353,0.695168
+C-B,"gradient term alone, on top of SNR",dark_psnr,higher,100,0.000106,-0.010223,0.010463,0.00045,51,0,49,0.920411,0.984458
+C-B,"gradient term alone, on top of SNR",dark_ssim,higher,100,-0.000102,-0.000415,0.000202,-0.0001,43,6,51,0.470492,0.525905
+C-B,"gradient term alone, on top of SNR",edge_error,lower,100,-7.8e-05,-0.000113,-4.8e-05,-4.3e-05,15,0,85,0.0,1e-05
+D-B,"edge protection alone, on top of SNR",psnr,higher,100,0.003515,-0.000865,0.007778,0.002276,59,0,41,0.088626,0.107373
+D-B,"edge protection alone, on top of SNR",ssim,higher,100,-0.000288,-0.000427,-0.000166,-0.000257,29,0,71,3.2e-05,3.2e-05
+D-B,"edge protection alone, on top of SNR",lpips,lower,100,0.000287,0.00016,0.0004,0.000306,76,0,24,0.0,6e-06
+D-B,"edge protection alone, on top of SNR",dark_psnr,higher,100,0.000158,-0.003973,0.004531,0.00025,51,0,49,0.920411,0.94137
+D-B,"edge protection alone, on top of SNR",dark_ssim,higher,100,-0.000222,-0.000351,-8.1e-05,-0.0002,27,6,67,4.5e-05,0.001494
+D-B,"edge protection alone, on top of SNR",edge_error,lower,100,1.2e-05,3e-06,2.3e-05,4e-06,55,1,44,0.31488,0.016932
+E-D,gradient term on top of edge-protected SNR,psnr,higher,100,0.00655,-0.002983,0.015545,0.0036,61,0,39,0.0352,0.167469
+E-D,gradient term on top of edge-protected SNR,ssim,higher,100,0.000364,2e-06,0.000775,0.000109,71,0,29,3.2e-05,0.066917
+E-D,gradient term on top of edge-protected SNR,lpips,lower,100,-0.000226,-0.000489,-3e-06,-0.000116,46,0,54,0.484118,0.071981
+E-D,gradient term on top of edge-protected SNR,dark_psnr,higher,100,0.000367,-0.009437,0.009977,0.00135,52,0,48,0.764353,0.942349
+E-D,gradient term on top of edge-protected SNR,dark_ssim,higher,100,-0.000159,-0.000451,0.000117,0.0,44,10,46,0.916129,0.284262
+E-D,gradient term on top of edge-protected SNR,edge_error,lower,100,-0.000103,-0.000151,-6.4e-05,-4.6e-05,11,0,89,0.0,1.1e-05
+E-C,edge protection on top of SNR+gradient,psnr,higher,100,0.007595,0.002134,0.013646,0.003087,62,0,38,0.020979,0.01282
+E-C,edge protection on top of SNR+gradient,ssim,higher,100,-8e-05,-0.000236,0.00012,-9.6e-05,25,0,75,1e-06,0.390299
+E-C,edge protection on top of SNR+gradient,lpips,lower,100,0.000116,-1.3e-05,0.000227,0.000217,75,0,25,1e-06,0.065893
+E-C,edge protection on top of SNR+gradient,dark_psnr,higher,100,0.000419,-0.004719,0.005814,0.0012,56,1,43,0.227626,0.876429
+E-C,edge protection on top of SNR+gradient,dark_ssim,higher,100,-0.000279,-0.000463,-0.000107,-0.0002,25,9,66,2e-05,0.002814
+E-C,edge protection on top of SNR+gradient,edge_error,lower,100,-1.3e-05,-2.5e-05,-3e-06,-9e-06,41,0,59,0.088626,0.024225

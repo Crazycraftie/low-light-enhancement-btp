@@ -72,3 +72,26 @@ The notebook saves `edge_snr_state.zip` in Output. If a session stops, attach it
 - Per-image metrics must be saved; report mean difference, median, wins/ties/losses, and sample counts.
 - LOL-v1 test has 15 images: do not claim statistical significance from it alone.
 - If E does not beat B/D on validation, say so. No fabricated numbers, no novelty claims.
+
+## Validation outcome (100 images, external LOL-v2-syn Train, test sets untouched)
+
+All five variants finished 10k iterations and were evaluated on the audited 100-pair external
+validation set. Full analysis: `results/edge_snr/VALIDATION.md`; raw tables:
+`results/edge_snr/validation_{absolute,contrasts}.csv`, `validation_curves.json`.
+
+- E (edge-SNR + grad) is best on full-image PSNR (15.9317 vs A 15.9108, +0.0209 dB, 95% CI
+  [+0.005,+0.039]), tied-best SSIM and best edge error (0.02210 vs 0.02222).
+- The gain is **not broad**: median PSNR difference ≈ 0, wins/losses 49/51. It comes from a
+  handful of images. The sign test is not significant.
+- The gradient term is the clearest effect: edge error improves on 85/100 images (C vs B) and
+  89/100 (E vs D), both with CIs excluding zero.
+- Edge protection alone (D) raises PSNR slightly but **worsens SSIM and LPIPS** vs plain SNR
+  (71/100 and 76/100 images respectively) and does not improve edge error.
+- Dark-30% PSNR is slightly worse than A for all variants (≈ −0.01 dB); the dark-region
+  hypothesis is not supported in this setting.
+- All runs are still improving at 10k; the validation slope is ≈ 0.02 dB / 2k iterations,
+  the same size as E's advantage over A. Do not call this convergence or a large gain.
+
+**Protocol status: validation complete, configuration frozen at A–E as run. The held-out test
+evaluation has not been run.** Next decision: a 2-run durability check (A and E continued to
+20k) before spending the single test-shot, or a pre-registered A-vs-E test evaluation.
