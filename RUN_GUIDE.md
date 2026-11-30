@@ -127,3 +127,15 @@ STAGE='eval20k'   # after dur20k finishes; EVAL_TEST stays False
   zip. They are illustrations only — the statistics are the evidence.
 - **Second seed**: not yet added. If run, include **all five** variants at seed 123; comparing
   seed-2 B/C/D/E against seed-1 A would confound seed with loss. Decide after the 20k result.
+
+## After dur20k finishes
+
+1. Re-import the notebook from GitHub (branch `edge-protected-snr`, latest `fe5b37e`).
+2. Attach the **dur20k** `edge_snr_state.zip` as a Kaggle input dataset.
+3. Cell 2: `STAGE = 'eval20k'`, `EVAL_TEST = False`. Save & Run All.
+   This evaluates P (untouched official checkpoint), A-20k and E-20k, and copies the
+   fixed-rule illustration images into the state zip.
+4. Send the new state zip; run `python scripts/edge_snr_durability.py --dataset LOLv2-syn-val`.
+
+The 10k vs 20k gap comparison decides whether the small PSNR advantage is a budget effect.
+`EVAL_TEST` stays False until that decision is written down.
