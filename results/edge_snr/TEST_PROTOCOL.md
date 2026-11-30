@@ -1,7 +1,8 @@
 # Frozen held-out test protocol
 
-Frozen at branch commit `333a0d1` (validation and durability analysis complete). No test image
-had been evaluated before this file was written.
+Frozen on branch `edge-protected-snr` at analysis HEAD `333a0d1` (validation and durability
+complete); committed as part of `1bf36dc`. No test image had been evaluated before this file
+was written.
 
 ## Motivation
 
