@@ -1,4 +1,10 @@
 contrast,question,metric,n,mean,ci_lo,ci_hi,median,wins,ties,losses,p_sign,p_ttest
+P-A,pretrained vs L1 fine-tune (10k),psnr,100,-0.493426,-0.745921,-0.276144,-0.15768,30,0,70,7.9e-05,8.6e-05
+P-A,pretrained vs L1 fine-tune (10k),ssim,100,-0.008051,-0.012255,-0.004416,-0.00284,38,0,62,0.020979,0.000145
+P-A,pretrained vs L1 fine-tune (10k),lpips,100,0.009031,0.005802,0.012933,0.004992,73,0,27,5e-06,4e-06
+P-A,pretrained vs L1 fine-tune (10k),dark_psnr,100,-0.075718,-0.227002,0.07478,-0.09845,41,0,59,0.088626,0.331202
+P-A,pretrained vs L1 fine-tune (10k),dark_ssim,100,-0.006062,-0.011007,-0.001309,-0.00235,46,0,54,0.484118,0.017024
+P-A,pretrained vs L1 fine-tune (10k),edge_error,100,-9.3e-05,-0.000415,0.000189,-0.000103,40,0,60,0.056888,0.544682
 E-A,10k: full loss vs L1,psnr,100,0.020881,0.005409,0.038826,-0.000111,49,0,51,0.920411,0.015816
 E-A,10k: full loss vs L1,ssim,100,0.000847,0.000258,0.001575,0.000228,58,0,42,0.133211,0.01316
 E-A,10k: full loss vs L1,lpips,100,-0.000577,-0.001056,-0.000159,-7e-05,45,0,55,0.368202,0.01294
