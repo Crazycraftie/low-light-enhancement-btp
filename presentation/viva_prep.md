@@ -5,7 +5,7 @@ How to use this file while practising:
 2. For each slide: read **"On the slide"**, then **"Explain"** (every bullet / table row / picture in simple words),
    then say the **"Say it"** part out loud (about 1 minute), then answer the **questions** without looking.
 3. **My doubts (D1, D2, …)** are questions I asked myself while reviewing the slides — the panel may ask the same.
-4. Part B at the end has 24 general questions covering the method, the evaluation and the findings.
+4. Part B at the end has 28 general questions covering the method, the evaluation, the extension and the findings.
 
 All numbers come from `results/*.csv` (same as the report). If unsure about a number, say "about" and point to the table.
 
@@ -506,8 +506,9 @@ lowering recall. The images look better to us but are less familiar to the detec
 3. *B wins dark regions on 13/15 images (p = 0.004).* Sign test: if there were no real effect, each image would be a coin flip;
    getting 13 or more wins out of 15 by chance has probability 0.004.
 4. *Consistent +0.01–0.05 dB per image*, localised in the darkest 30% of pixels.
-**Takeaway:** the SNR map points to the right pixels — a consistent, statistically supported gain in exactly the dark regions
-it targets.
+**Takeaway (scope: 15-image LOL-v1 study):** the SNR map points to the right pixels — a consistent gain in the dark regions
+it targets. The larger follow-up on slides 19–22 retested this and did not reproduce a general gain. Say "in this protocol"
+every time; do not present it as a universal property of the loss.
 
 **Questions:**
 - *Why have a matched run?* Without it, any change could come from simply training longer; with it, A–B differences come only
@@ -557,7 +558,98 @@ GSAD 2.4–4.9 s per image.
 - *What would you do differently?* Several seeds, larger test sets, and a noise estimate that ignores edges.
 
 ---------------------------------------------------------------------------------------------------------------------
-## Slide 19 — Test-time ensembling: a reliable gain
+## Slide 19 — Extension: controlled A–E ablation on external validation
+
+**On the slide:** a six-column table (variant, loss, PSNR, SSIM, LPIPS, edge error) and one takeaway.
+
+**Explain the table:**
+- *A* plain L1, *B* SNR, *C* SNR + Sobel gradient, *D* edge-conditioned SNR, *E* both terms. Same start checkpoint, same
+  485 training pairs, same seed, same learning rate; only the loss changes.
+- *Edge error* = mean absolute difference of Sobel gradient magnitudes between prediction and target (lower is better). It is
+  OUR diagnostic, not a standard benchmark metric.
+- *E is best* on mean PSNR (15.9317 vs 15.9108 dB), SSIM and edge error (0.02210 vs 0.02222) after 10k iterations.
+**Explain the takeaway:** the gain is small and heterogeneous — median per-image PSNR difference ≈ 0, E wins 49 of 100 images.
+The gradient term is what moves edge error: C beats B on 85/100 images and E beats D on 89/100. Edge conditioning alone
+raises PSNR slightly but worsens SSIM on 71/100 and LPIPS on 76/100 images versus B.
+
+**Questions:**
+- *Is the edge map computed from the dark input?* No — from the paired clean TARGET, during training only. With beta = 0.5
+  it reduces the EXTRA SNR weight at confident clean edges. At inference neither the edge map nor the gradient term is used;
+  the architecture and parameter count are unchanged.
+- *Why external validation instead of LOL-v1 test?* The starting checkpoint was already trained on LOL-v1 Train, and its
+  15 test images are the published benchmark. I audited 100 LOL-v2-syn Train pairs for exact and perceptual-hash duplicates
+  against all relevant test sets, then used those.
+- *Why beta = 0.5 and lambda = 0.10?* Pilot: gradient/reconstruction = 0.293, so lambda = 0.10 makes the gradient term about
+  2.9% of the reconstruction loss. beta = 0 reduces exactly to B; lambda = 0 to the non-gradient variants. These were fixed
+  before the main runs.
+
+---------------------------------------------------------------------------------------------------------------------
+## Slide 20 — Durability check: the 10k lead disappears at 20k
+
+**On the slide:** four contrast rows and a confidence interval line.
+
+**Explain each row:**
+- *E − A at 10k*: +0.0209 dB PSNR, edge error −0.00012 — a small fixed-budget lead.
+- *E − A at 20k*: −0.0001 dB PSNR, edge error −0.00004 — no PSNR difference; the CI [−0.0161, +0.0232] includes zero and
+  E wins only 42/100 images.
+- *A: 10k → 20k*: +0.0994 dB — the plain L1 control keeps improving.
+- *E: 10k → 20k*: +0.0785 dB — the proposed variant also keeps improving, just slightly less.
+**Takeaway:** the 10k gap is the same size as about 2,000 more iterations. Neither variant had converged at 10k, so say
+"better at a fixed 10k budget", never "a better loss function".
+
+**Questions:**
+- *Why retrain from scratch instead of resuming?* The saved scheduler has T_max = 10k. Loading it into a 20k run would reset
+  the cosine learning rate upward and confound the comparison. Fresh runs keep the schedule shape identical.
+- *What happened to the edge result?* It shrank but kept the direction (−0.00004, CI excluding zero). At 20k E also became
+  worse than A on LPIPS on 77/100 images.
+- *Does this disprove the loss?* It removes the 10k PSNR claim. It does not change the small gradient-term edge finding.
+
+---------------------------------------------------------------------------------------------------------------------
+## Slide 21 — Single held-out test: no reliable PSNR advantage
+
+**On the slide:** a PSNR table for two test sets and four bullets.
+
+**Explain the table:**
+- Columns *P, A, E, A-20k, E-20k*: untouched official checkpoint; 10k control; 10k proposed; fresh 20k control; fresh 20k
+  proposed.
+- *LOL-v2-syn test (100 images)*: E is +0.0165 dB over A, but wins only 46/100 images and Holm p > 0.05.
+- *LOL-v1 test (15 images)*: E is +0.0055 dB over A with an interval including zero.
+**Explain the bullets:** primary PSNR = no detectable difference on both sets. Edge error = E better on 15/15 LOL-v1 images
+(0.01161 vs 0.01166, about 0.4%), which passes the rule but is small and uses our own diagnostic. Dark SSIM = E worse on
+79/100 LOL-v2-syn images (0.7144 vs 0.7155), a significant regression.
+
+**Questions:**
+- *What was frozen before the run?* Two test sets, five methods, six metrics, one confirmatory contrast (E vs A at 10k), and
+  the decision rule: CI excludes zero AND strict majority of images AND Holm p < 0.05. Otherwise report "no detectable
+  difference". No subset or metric was chosen afterwards.
+- *Is this a contradiction of slide 16?* No. Slide 16 used 15 LOL-v1 images; this uses larger and different protocols. The
+  early dark-region result is a small-sample observation and should not be generalised.
+- *What passed the rule then?* Only the Sobel edge-error result on LOL-v1 test (positive, small) and the dark-SSIM result on
+  LOL-v2-syn test (negative). Be sure to report BOTH.
+
+---------------------------------------------------------------------------------------------------------------------
+## Slide 22 — Dataset-dependent fine-tuning trade-off
+
+**On the slide:** a three-row table and four bullets.
+
+**Explain the table:**
+- *P: official, no fine-tuning* — 16.1900 dB on LOL-v2-syn test and 25.1532 dB on LOL-v1 test.
+- *A: L1 fine-tuning* — 16.6090 dB and 24.3120 dB.
+- *Change (A − P)* — +0.4190 dB on syn test (71/100 images better), −0.8412 dB on LOL-v1 test (11/15 worse).
+**Takeaway:** fine-tuning changes performance far more than any loss variant. Training on 485 LOL-v1 pairs improves transfer
+to the synthetic target domain but costs accuracy on the source-domain test set. P's 25.1532 dB exactly matches the published
+Retinexformer number — an independent check of the inference pipeline.
+
+**Questions:**
+- *Why does LOL-v1 test drop?* The released checkpoint is unusually good there; further training on 485 pairs moves it toward
+  the training distribution. My from-scratch run (23.10 dB) and the independent 23.45 dB report support this.
+- *Is this a domain-adaptation method?* No. It is a dataset-dependent trade-off observed under one protocol; I do not claim a
+  general adaptation method.
+- *What should a practitioner do?* Keep released weights for in-domain LOL-v1 use; treat fine-tuning as a domain-specific
+  choice and validate on external data before deployment.
+
+---------------------------------------------------------------------------------------------------------------------
+## Slide 23 — Test-time ensembling: a reliable gain
 
 **On the slide:** one table on LOL-v2-syn (100 images): official 25.6693 / 0.9282 / 0.0592; official + TTA 25.8269 /
 0.9332 / 0.0560 (PSNR / SSIM / LPIPS). Below it: +0.1576 dB · 64/100 image wins · sign-test p = 0.0066 · paired t-test p = 0.0015.
@@ -578,22 +670,27 @@ reliable gain that needs no training at all."
   the ensemble option is the authors' own, and every number on the slide comes from our own run of it.
 
 ---------------------------------------------------------------------------------------------------------------------
-## Slide 20 — Conclusions
+## Slide 24 — Conclusions
 
 **Explain each bullet:**
 - Reproduced Retinexformer (25.15 dB LOL-v1, 25.67 dB LOL-v2-syn) + 8 baselines under one protocol → a trustworthy base.
 - Found: GSAD GT-mean trick (22.73 → 27.57 dB) and 91/100 LOL-v2-real / LOL-v1 overlap → how published numbers should be read.
 - Raw images beat every enhancer for YOLOv8m (mAP50 0.662) → looks better ≠ detects better.
-- SNR-weighted loss: dark regions better on 13/15 images (p = 0.004) → consistent gain where the SNR map puts weight.
+- SNR-weighted loss: dark regions better on 13/15 images — SAY "in the original 15-image study".
 - Official 8-way self-ensemble: +0.1576 dB, 64/100 wins, p = 0.0066 on LOL-v2-syn → reliable gain with no training.
-- Then "Thank you — questions?" and the key references (full list in the report).
+- Extension: 10k lead vanishes at 20k and on held-out test; fine-tuning effect much larger than loss variants.
+- Then "Key message: honest evidence over a stronger claim" and "Thank you — questions?".
 
 **Questions:**
-- *Main contribution?* A careful, controlled evaluation — including detection and dark regions — with a reliable,
-  training-free gain and clear guidance on how published numbers should be read.
+- *Main contribution?* A careful, controlled investigation — not a magic new model. I reproduced published work, found
+  protocol artefacts, isolated where a loss helps, then showed with a pre-registered follow-up where it does not, and
+  reported both outcomes with per-image statistics.
+- *What would you say if asked "did your method work?"* In the original small-scale protocol the SNR loss helped dark
+  regions on 13/15 images; in the larger extension the target-edge variant gave no reliable PSNR gain. The honest answer is
+  that the hypothesis was not established, and the small edge-error benefit is the surviving positive diagnostic.
 
 =====================================================================================================================
-# Part B — 24 general questions (practise without slides)
+# Part B — 28 general questions (practise without slides)
 
 **1. Why did you choose this problem?**
 Dark images are everywhere (night photos, surveillance, driving) and they hurt both people and detectors. Brightening
@@ -710,3 +807,28 @@ One evaluation script scores every method with the same metrics and test splits;
 test time (GSAD's ground-truth brightness trick is measured separately and reported as a protocol finding); checkpoints
 are never chosen by test score; LOL-v2-real is excluded for LOL-v1-trained models because of the 91/100 overlap; the
 matched loss runs share start weights, data order, learning rate and iterations; and all speed numbers come from one GPU.
+
+
+**25. What was the new hypothesis in the extension, and what did you actually find?**
+I asked whether reducing the SNR loss weight at confident clean TARGET edges, plus a Sobel gradient-preservation term,
+could improve structure without hurting fidelity. At 10k on 100 audited external validation images, E led PSNR by about
+0.02 dB and reduced Sobel edge error, but the gain was heterogeneous and the edge-conditioned term alone worsened SSIM and
+LPIPS. At 20k and on held-out tests the PSNR advantage disappeared. The hypothesis was not established.
+
+**26. How did you avoid cherry-picking in the held-out evaluation?**
+I froze the protocol before touching any test image: fixed datasets, methods, metrics, one confirmatory contrast, and a
+decision rule requiring a confidence interval excluding zero, a strict majority of image wins and Holm-adjusted p < 0.05.
+The report script was written before the run. I reported every metric that passed or failed the rule, including the
+significant dark-SSIM regression and the 10k→20k null result.
+
+**27. What is the difference between pixel fidelity, structure and perceptual quality here?**
+PSNR measures pixel error against ground truth; SSIM measures local structural similarity; LPIPS measures learned perceptual
+distance; my Sobel diagnostic measures only gradient-magnitude error. In this study they ranked methods differently: E had
+the best 10k PSNR and edge error, edge conditioning alone had worse SSIM/LPIPS, and at 20k E had worse LPIPS than A despite
+similar PSNR. That is why one metric cannot support a general "better enhancer" claim.
+
+**28. What is the most defensible research contribution after all experiments?**
+A reproducible investigation: reproduction with protocol auditing, a controlled SNR-loss study, a larger pre-registered
+test of target-edge conditioning and gradient preservation, statistical analysis with per-image data, and an honest
+negative result. The practical finding is that fine-tuning/domain effects dominated the loss design (about +0.42 dB on
+LOL-v2-syn test but −0.84 dB on LOL-v1 test), so checkpoint choice matters more than the loss variant in this setting.

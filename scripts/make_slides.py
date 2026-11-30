@@ -45,6 +45,18 @@ RES = load("results.csv", ["method", "dataset"])
 DET = load("detection.csv", ["method"])
 SPEED = load("speed.csv", ["method"])
 DARK = load("dark_region.csv", ["method", "dataset"])
+EXT = load("results_extension.csv", ["method", "dataset"])
+
+
+def ev(method, dataset, metric, nd=4):
+    x = EXT.get((method, dataset), {}).get(metric, "")
+    return f"{float(x):.{nd}f}" if x not in ("", None) else "–"
+
+
+def ext_edge(method, dataset, nd=5):
+    path = R / "per_image_edge" / f"{method}-{dataset}_{dataset}.csv"
+    vals = [float(r["edge_error"]) for r in csv.DictReader(open(path))]
+    return f"{sum(vals)/len(vals):.{nd}f}" if vals else "–"
 
 
 def v(method, dataset, metric, nd):
@@ -589,8 +601,9 @@ colour shifts, and a domain gap from the normal-light images the detector learne
                      f"{float(DET[(gpu[m],)]['mAP50']):.3f}"])
     p_B = sum(comb(15, i) for i in range(kB, 16)) / 2 ** 15
     s = slide("Ablation: does the noise-aware loss help?", f"""
-SAY: This is the matched experiment. All four runs start from the same released weights, see exactly the same training batches
-and use the same learning rate - only the loss changes. Run A is plain L1, B is my SNR-weighted loss, C and D add an FFT term.
+SAY: This is the matched experiment from the ORIGINAL small-scale study. All four runs start from the same released weights,
+see exactly the same training batches and use the same learning rate - only the loss changes. Slide 20 shows what happened when
+this dark-region result was retested at a much larger scale. Run A is plain L1, B is my SNR-weighted loss, C and D add an FFT term.
 On all of LOL-v1, A scores {v('FT-A control (L1)','LOLv1','psnr',2)} dB and B {v('FT-B SNR-L1 (mine)','LOLv1','psnr',2)} dB. The
 interesting result is in the darkest 30 percent of pixels, exactly where the SNR map puts its weight: {float(DARK[('FT-A control (L1)','LOLv1')]['dark_psnr']):.2f}
 dB for A and {float(DARK[('FT-B SNR-L1 (mine)','LOLv1')]['dark_psnr']):.2f} dB for B, and B is better on {kB} of the 15 images.
@@ -608,8 +621,8 @@ overall PSNR averages over every pixel, most of which are not dark.""", "Results
                 f"B wins dark regions on {kB}/15 images (p = {p_B:.3f})",
                 "Consistent +0.01–0.05 dB, localised where the SNR map puts weight"],
             x=8.9, y=1.7, w=4.2, size=16)
-    text(s, 0.6, 5.0, 12.2, 1.2, "Takeaway: the SNR map points to the right pixels — a consistent, statistically supported gain "
-         "in exactly the dark regions it targets.", 18, BLUE, True)
+    text(s, 0.6, 5.0, 12.2, 1.2, "Takeaway (15-image LOL-v1 study): the SNR map points to the right pixels. The larger "
+         "follow-up did not reproduce a general gain — see slides 19–22.", 17, BLUE, True)
 
     # 16 --------------------------------------------------------------- efficiency
     s = slide("Efficiency: quality vs. speed (one Tesla T4)", f"""
@@ -672,30 +685,153 @@ no ground truth is used at test time, and every number here comes from our commo
          "No retraining and no extra parameters: the eight geometric passes cost about 8× inference time at test time.",
          15, INK2)
 
+    # 19 --------------------------------------------------------------- extension design + 10k ablation
+    val_rows = [["Variant", "Loss", "PSNR ↑", "SSIM ↑", "LPIPS ↓", "Edge err ↓"]]
+    for vid, lab, loss in (("A", "A", "L1"), ("B", "B", "SNR"), ("C", "C", "SNR + grad"),
+                           ("D", "D", "edge-SNR"), ("E", "E", "edge-SNR + grad")):
+        val_rows.append([lab, loss, ev(f"{vid}-LOLv2-syn-val", "LOLv2-syn-val", "psnr", 4),
+                         ev(f"{vid}-LOLv2-syn-val", "LOLv2-syn-val", "ssim", 4), ev(f"{vid}-LOLv2-syn-val", "LOLv2-syn-val", "lpips", 4),
+                         ext_edge(vid, "LOLv2-syn-val")])
+    s = slide("Extension: controlled A–E ablation on external validation", """
+SAY: This is the follow-up study. Same released checkpoint, same 485 LOL-v1 training pairs, same seed and learning rate; only the
+loss changes. A is L1, B is SNR, C adds a Sobel gradient term, D is target-edge-conditioned SNR, E is both. The edge signal comes
+from the CLEAN TRAINING TARGET and only reduces the extra SNR weight at confident clean edges. It is never used at inference:
+this is a training weight, not a new architecture or a noise-estimator correction.
+
+I did not reuse LOL-v1's 15 test images for validation because the starting checkpoint was already trained on them. Instead I
+audited 100 LOL-v2-syn training pairs for exact and near duplicates against all relevant test sets. Coefficients were frozen
+before the runs: beta = 0.5 and lambda = 0.10, chosen in a pilot where the gradient term was about 29 percent of reconstruction,
+so with lambda it contributes about 2.9 percent.
+
+At 10k, E is best on PSNR and edge error, but the mean gain over A is only about 0.02 dB with a median of roughly zero and
+49 wins / 51 losses. The gradient term is what consistently reduces Sobel edge error: 85/100 images for C over B and 89/100 for
+E over D. Edge conditioning alone raises PSNR slightly but WORSENS SSIM on 71/100 and LPIPS on 76/100 images versus plain SNR,
+so calling it 'structure preserving' would be wrong.
+
+Q: Is the edge map from the input? A: No, it is computed from the paired clean target during training only; at inference the
+model sees only the low-light input. Q: Why beta = 0.5? A: It was carried over from the pilot; beta = 0 reduces exactly to B.""", "Extension")
+    table(s, val_rows, 0.6, 1.55, 12.1, [1.1, 2.7, 2.1, 2.0, 2.0, 2.2], size=13, row_h=0.48,
+          bold_cells={(5, 2), (5, 5)})
+    text(s, 0.6, 5.2, 12.1, 1.4,
+         "10k validation: E wins on mean PSNR and Sobel edge error, but the per-image median is ~0 (49/51 wins). "
+         "The gradient term, not edge conditioning, drives the edge result.", 16, BLUE, True)
+
+    # 20 --------------------------------------------------------------- durability
+    dur_rows = [["Contrast", "PSNR gain (dB)", "Edge error change", "Interpretation"],
+                ["E − A at 10k", "+0.0209", "−0.00012", "small fixed-budget lead"],
+                ["E − A at 20k", "−0.0001", "−0.00004", "no PSNR difference"],
+                ["A: 10k → 20k", "+0.0994", "−0.00011", "control keeps improving"],
+                ["E: 10k → 20k", "+0.0785", "−0.00003", "proposed keeps improving"]]
+    s = slide("Durability check: the 10k lead disappears at 20k", """
+SAY: A 0.02 dB gap is about the same size as 2,000 extra iterations at the observed validation slope, so I retrained A and E
+from scratch for 20k steps. Fresh runs, not resumed, because resuming into a 20k cosine schedule would change the learning rate.
+Outputs were kept in separate folders so no 10k result was overwritten.
+
+At 20k A scores 16.0103 dB and E 16.0102 dB. The paired difference is -0.0001 dB with a bootstrap interval from -0.016 to
++0.023 dB, and E wins only 42 of 100 images. A gained 0.0994 dB from the extra training and E gained 0.0785 dB: the 10k gap was
+a budget effect, not a lasting property of the loss. The Sobel edge benefit shrinks to -0.00004 and E becomes worse on LPIPS on
+77/100 images. Neither run had converged at 10k, so no convergence claim is made.
+
+Q: Why not just resume the 10k checkpoints? A: The scheduler state was built for T_max = 10k; loading it into a 20k run would
+reset the learning rate upward and confound the comparison. Q: What does this mean for the loss? A: We cannot say E is a better
+loss; we can say it was better at a fixed 10k budget.""", "Extension")
+    table(s, dur_rows, 0.6, 1.6, 12.1, [2.8, 2.6, 2.8, 3.9], size=14, row_h=0.55)
+    text(s, 0.6, 4.7, 12.1, 1.5,
+         "Bootstrap 95% CI for E − A at 20k: [−0.0161, +0.0232] dB, includes zero. "
+         "The 10k advantage is a fixed-budget observation, not a persistent gain.", 17, BLUE, True)
+
+    # 21 --------------------------------------------------------------- held-out test
+    test_rows = [["Dataset", "P (no FT)", "A (10k)", "E (10k)", "A-20k", "E-20k"],
+                 ["LOL-v2-syn test", ev("P-LOLv2-syn-test", "LOLv2-syn-test", "psnr", 4),
+                  ev("A-LOLv2-syn-test", "LOLv2-syn-test", "psnr", 4),
+                  ev("E-LOLv2-syn-test", "LOLv2-syn-test", "psnr", 4),
+                  ev("A-20k-LOLv2-syn-test", "LOLv2-syn-test", "psnr", 4),
+                  ev("E-20k-LOLv2-syn-test", "LOLv2-syn-test", "psnr", 4)],
+                 ["LOL-v1 test", ev("P-LOLv1-test", "LOLv1-test", "psnr", 4),
+                  ev("A-LOLv1-test", "LOLv1-test", "psnr", 4),
+                  ev("E-LOLv1-test", "LOLv1-test", "psnr", 4),
+                  ev("A-20k-LOLv1-test", "LOLv1-test", "psnr", 4),
+                  ev("E-20k-LOLv1-test", "LOLv1-test", "psnr", 4)]]
+    s = slide("Single held-out test: no reliable PSNR advantage", """
+SAY: The protocol was frozen before any test image was evaluated: two untouched test sets, five methods, six metrics, one
+confirmatory contrast (E versus A at 10k), and a rule requiring a confidence interval excluding zero, a strict majority of
+image wins, and Holm-adjusted p below 0.05. Otherwise the result had to be called 'no detectable difference'.
+
+On LOL-v2-syn test E is +0.0165 dB over A, but wins only 46 of 100 images and the Holm-adjusted p is above 0.05. On LOL-v1 test
+the difference is +0.0055 dB with an interval including zero. So the primary hypothesis is NOT supported on held-out data.
+
+Two secondary results pass the rule. E has lower Sobel edge error than A on all 15 LOL-v1 test images, 0.01161 versus 0.01166,
+about 0.4 percent relative - small, on our own diagnostic, and not proof of better image quality. E has WORSE dark-region SSIM
+than A on 79 of 100 LOL-v2-syn test images, 0.7144 versus 0.7155, a real regression consistent with validation.
+
+Q: Does this contradict the earlier dark-region result? A: No, the earlier one used 15 LOL-v1 test images; this uses larger,
+different protocols. It shows the early result was small-sample and should not be generalised. Q: Did you cherry-pick? A: No,
+the endpoint, methods, metrics and rule were written before the run, and no subset was selected afterwards.""", "Extension")
+    table(s, test_rows, 0.6, 1.55, 12.1, [3.1, 1.9, 1.9, 1.9, 1.9, 1.9], size=14, row_h=0.6,
+          bold_cells={(1, 1), (2, 1)})
+    bullets(s, ["Primary PSNR: no detectable difference on either test set",
+                "Edge error: E better on 15/15 LOL-v1 images (small, custom diagnostic)",
+                "Dark SSIM: E worse on 79/100 LOL-v2-syn images (significant regression)",
+                "20k contrasts also inconclusive"],
+            x=0.6, y=3.3, w=12.1, size=15)
+
+    # 22 --------------------------------------------------------------- fine-tuning trade-off
+    ft_rows = [["Checkpoint", "LOL-v2-syn test", "LOL-v1 test"],
+               ["P: official, no fine-tuning", ev("P-LOLv2-syn-test", "LOLv2-syn-test", "psnr", 4),
+                ev("P-LOLv1-test", "LOLv1-test", "psnr", 4)],
+               ["A: L1 fine-tuning", ev("A-LOLv2-syn-test", "LOLv2-syn-test", "psnr", 4),
+                ev("A-LOLv1-test", "LOLv1-test", "psnr", 4)],
+               ["Change (A − P)", "+0.4190", "−0.8412"]]
+    s = slide("Bigger than the loss: a dataset-dependent fine-tuning trade-off", """
+SAY: The largest effect in the whole extension is not the loss variant but fine-tuning itself. On LOL-v2-syn test, plain L1
+fine-tuning gains 0.4190 dB over the untouched checkpoint and wins 71 of 100 images. On LOL-v1 test it LOSES 0.8412 dB and is
+worse on 11 of 15 images. The untouched checkpoint scores 25.1532 dB there, exactly the published Retinexformer number, which
+is also a sanity check on my inference pipeline.
+
+So continued training on 485 LOL-v1 pairs improves transfer to the synthetic target domain at a measurable cost on the
+source-domain test set. That trade-off is an order of magnitude larger than any difference among A to E. I call it a
+dataset-dependent fine-tuning trade-off and I do NOT claim a general domain-adaptation method.
+
+Q: Why does LOL-v1 test drop? A: The released checkpoint is already unusually good on that set; additional training on only
+485 pairs moves the weights toward the training distribution. Q: What should a practitioner do? A: Keep the released weights
+for in-domain LOL-v1 use; treat fine-tuning as a domain-specific choice and validate on external data before deployment.""", "Extension")
+    table(s, ft_rows, 0.6, 1.6, 8.0, [3.8, 2.2, 2.0], size=14, row_h=0.55)
+    bullets(s, ["Fine-tuning effect ≫ loss-variant effect", "+0.4190 dB on syn test (71/100 wins)",
+                "−0.8412 dB on LOL-v1 test (11/15 losses)",
+                "P = 25.1532 dB matches the published result"],
+            x=8.9, y=1.7, w=4.0, size=15)
+    text(s, 0.6, 4.4, 12.1, 1.7,
+         "Honest positioning: an investigation of noise-aware and structure-preserving fine-tuning, not a claimed new "
+         "state-of-the-art enhancer. Proposed hypothesis, controlled tests, partial success, clear failure, reported evidence.",
+         17, BLUE, True)
+
     # 19 --------------------------------------------------------------- conclusion
     s = slide("Conclusions", f"""
 SAY: To summarise: I reproduced Retinexformer and eight baselines under one fair protocol - {v('Retinexformer','LOLv1','psnr',2)} dB on
-LOL-v1 and {v('Retinexformer','LOLv2-syn','psnr',2)} dB on LOL-v2-syn, matching the papers. The common protocol also exposed two things
-that published tables hide: GSAD's ground-truth brightness trick and an overlap between benchmarks. My noise-aware loss improves the
-darkest regions on 13 of 15 images (p = 0.004), exactly where the SNR map puts weight. The official 8-way self-ensemble gives a
-reliable +0.1576 dB on LOL-v2-syn with no training. Finally, the off-the-shelf detector works best on raw images - looking better
-does not mean detecting better. Thank you.
+LOL-v1 and {v('Retinexformer','LOLv2-syn','psnr',2)} dB on LOL-v2-syn, matching the papers. The common protocol exposed GSAD's
+ground-truth brightness trick and an overlap between benchmarks. In the original 15-image study my SNR loss improved the darkest
+regions on 13 of 15 images. The official 8-way self-ensemble gives a reliable +0.1576 dB with no training. The off-the-shelf detector
+works best on raw images. My larger extension then tested the limits of that claim: the 10k lead disappeared at 20k and on held-out
+tests, and fine-tuning mattered far more than the choice of loss. That negative result is part of the contribution. Thank you.
 
-Q: What is your main contribution? A: A careful, controlled evaluation - including detection and dark regions - with a reliable,
-training-free gain and clear guidance on how published numbers should be read.""", "Conclusion")
+Q: What is your main contribution? A: A careful, controlled investigation - not a magic new model. I reproduced published work,
+found protocol artefacts, isolated where a loss helps, then showed with a pre-registered follow-up where it does not, and reported
+both outcomes with per-image statistics.""", "Conclusion")
     bullets(s, [f"Reproduced Retinexformer ({v('Retinexformer','LOLv1','psnr',2)} dB LOL-v1, "
                 f"{v('Retinexformer','LOLv2-syn','psnr',2)} dB LOL-v2-syn) + 8 baselines under one protocol",
                 f"Found: GSAD GT-mean trick ({v('GSAD','LOLv1','psnr',2)} → "
                 f"{v('GSAD (GT-mean, authors protocol)','LOLv1','psnr',2)} dB); 91/100 LOL-v2-real overlap",
                 f"Raw images beat every enhancer for YOLOv8m (mAP50 {float(DET[('raw',)]['mAP50']):.3f})",
-                "SNR-weighted loss: dark regions better on 13/15 images (p = 0.004)",
-                "Official 8-way self-ensemble: +0.1576 dB, 64/100 wins, p = 0.0066 (LOL-v2-syn)"],
+                "SNR-weighted loss: dark regions better on 13/15 images (original 15-image study)",
+                "Official 8-way self-ensemble: +0.1576 dB, 64/100 wins, p = 0.0066 (LOL-v2-syn)",
+                "Extension: 10k lead vanishes at 20k and on held-out test; fine-tuning effect is much larger"],
             x=0.6, y=1.6, w=12.2, size=19)
     text(s, 0.6, 5.3, 12.2, 1.5,
          "Key references: Cai et al., Retinexformer, ICCV 2023 · Xu et al., SNR-Aware, CVPR 2022 · Hou et al., GSAD, NeurIPS 2023 · "
          "Wang et al., LLFormer, AAAI 2023 · Guo et al., Zero-DCE, CVPR 2020 · Ma et al., SCI, CVPR 2022 · "
          "Li et al., LLIE survey, TPAMI 2022 · Loh & Chan, ExDark, CVIU 2019  (full list in the report)", 12, INK2)
-    text(s, 0.6, 4.5, 12.2, 0.7, "Thank you — questions?", 28, BLUE, True)
+    text(s, 0.6, 4.15, 12.2, 0.7, "Key message: honest evidence over a stronger claim — including the negative result.", 16, BLUE, True)
+    text(s, 0.6, 4.75, 12.2, 0.7, "Thank you — questions?", 28, BLUE, True)
 
     OUT.mkdir(parents=True, exist_ok=True)
     prs.save(OUT / "final.pptx")
