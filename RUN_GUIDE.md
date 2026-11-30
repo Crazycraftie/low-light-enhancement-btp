@@ -95,3 +95,21 @@ validation set. Full analysis: `results/edge_snr/VALIDATION.md`; raw tables:
 **Protocol status: validation complete, configuration frozen at A–E as run. The held-out test
 evaluation has not been run.** Next decision: a 2-run durability check (A and E continued to
 20k) before spending the single test-shot, or a pre-registered A-vs-E test evaluation.
+
+## Durability check (20k) — protocol
+
+The 10k validation gap (E−A = +0.0209 dB) is the same size as ~2k further iterations at the
+observed validation slope, so it cannot yet be attributed to the loss. Run a clean comparison:
+
+```
+STAGE='dur20k'    # Kaggle cell 2, then Save & Run All
+STAGE='eval20k'   # after dur20k finishes; EVAL_TEST stays False
+```
+
+- A and E are retrained **from scratch** at 20k from the same `LOL_v1.pth`. No `--resume`:
+  resuming into a 20k schedule would load a cosine state with the wrong `T_max` and change the LR.
+- Outputs go to `runs/edge_snr/dur20k/{A,E}_seed42/` — the 10k runs are never overwritten.
+- Evaluation uses the same 100-pair external validation set, method labels `A-20k-*` / `E-20k-*`.
+- Compare `A-20k` vs `E-20k` with `scripts/snr_loss_compare.py --dataset LOLv2-syn-val`,
+  then compare the 10k and 20k gaps. Only after this is frozen may the test sets be evaluated.
+- Source configs: `configs/edge_snr/dur20k/{A,E}_seed42.json`.
