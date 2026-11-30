@@ -47,3 +47,6 @@ report/*.blg
 report/*.out
 report/main.pdf
 report/overleaf_report.zip
+
+# Local backups of sources before revision (not committed)
+backup/

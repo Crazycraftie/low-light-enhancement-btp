@@ -17,6 +17,7 @@ Usage:
 """
 
 import csv
+import json
 import re
 from pathlib import Path
 
@@ -28,7 +29,7 @@ R = ROOT / "results"
 
 def rounds(x):
     out = set()
-    for nd in range(0, 6):
+    for nd in range(0, 7):
         out.add(f"{x:.{nd}f}")
         out.add(f"{abs(x):.{nd}f}")
     return out
@@ -99,6 +100,23 @@ def allowed_values():
         ext[f"A_minus_P_{ds}"] = ext[f"psnr_{ds}_A"] - ext[f"psnr_{ds}_P"]
     derived.update(ext)
 
+    # Audited extension statistics live in final_audit.json (produced by audit_final_numbers.py).
+    def numeric_leaves(x):
+        if isinstance(x, bool):
+            return []
+        if isinstance(x, (int, float)):
+            return [float(x)]
+        if isinstance(x, dict):
+            return [v for item in x.values() for v in numeric_leaves(item)]
+        if isinstance(x, list):
+            return [v for item in x for v in numeric_leaves(item)]
+        return []
+
+    audit = R / "edge_snr" / "final_audit.json"
+    if audit.exists():
+        for v in numeric_leaves(json.loads(audit.read_text())):
+            ok |= rounds(v)
+
     for v in derived.values():
         ok |= rounds(v)
     # repro deltas (ours - reported), same protocol
@@ -122,16 +140,17 @@ def sources():
     for p in sorted((ROOT / "report/tables").glob("*.tex")):
         yield f"report/tables/{p.name}", p.read_text()
     yield "README.md", (ROOT / "README.md").read_text()
-    prs = Presentation(ROOT / "presentation/final.pptx")
-    for i, s in enumerate(prs.slides, 1):
-        parts = []
-        for sh in s.shapes:
-            if sh.has_text_frame:
-                parts.append(sh.text_frame.text)
-            if sh.has_table:
-                parts += [c.text for row in sh.table.rows for c in row.cells]
-        yield f"slide {i}", "\n".join(parts)
-        yield f"slide {i} notes", s.notes_slide.notes_text_frame.text
+    for deck in ("final.pptx", "presentation_final_revised.pptx"):
+        prs = Presentation(ROOT / "presentation" / deck)
+        for i, s in enumerate(prs.slides, 1):
+            parts = []
+            for sh in s.shapes:
+                if sh.has_text_frame:
+                    parts.append(sh.text_frame.text)
+                if sh.has_table:
+                    parts += [c.text for row in sh.table.rows for c in row.cells]
+            yield f"{deck} slide {i}", "\n".join(parts)
+            yield f"{deck} slide {i} notes", s.notes_slide.notes_text_frame.text
 
 
 def main():
