@@ -1,0 +1,87 @@
+# Presentation redesign changelog (v3)
+
+Originals untouched: `presentation/final.pptx`, `presentation_final_revised.pptx` and
+`presentation_final_v2.pptx` remain as delivered, and so do `scripts/make_slides*.py` for those decks.
+New editable source and exports:
+
+- `scripts/make_slides_v3.py` → `presentation/presentation_final_v3.pptx` and `.pdf` (27 slides: 23 main + 4 backup)
+- `scripts/make_deck_v3_figures.py` → `presentation/assets/v3/*.png`
+- Speaker notes for every slide are embedded in the PPTX notes pane.
+
+## Why a redesign
+
+The previous deck was accurate but still read as a template: repeated blue header bars, boxed "cards",
+and no figure or table conventions. The v3 deck follows an academic-paper layout instead, so it reads
+like a research talk rather than a generated slide set.
+
+## Design system
+
+- Georgia for display type (titles, key numbers), Arial for body and data — the pairing a thesis or
+  conference deck typically uses. No script fonts, no icons, no emoji.
+- One hairline under the header, one short accent rule per divider, letterspaced small-caps section
+  kickers. No full-width colour bars, no shadowed boxes, no gradients.
+- Figures carry numbered captions in the report's style ("Fig. 3. …", italic text, bold number);
+  tables follow the report convention (navy header, banded rows, right-aligned numerals).
+- Two dark navy section dividers (I Background and method, II Results) break the talk into parts.
+- Footer carries name, project and institute; page numbers; backups numbered B1–B4.
+
+## Content and structure
+
+- 1 Title (official title, name, roll number, supervisor, department, institute, date) with
+  input / released Retinexformer / ground-truth strip.
+- 2–3 Motivation: what enhancement has to fix, and what a plain ×6 gain does to a dark crop.
+- 4 Divider I.
+- 5–7 Background: Retinex decomposition (now caption-free inside the PNG; the numbered caption is on
+  the slide), Retinexformer's three stages, and a positioning table against related work.
+- 8 Research questions vs what was implemented.
+- 9–10 The two losses, with maps computed by the real `scripts/losses.py` functions.
+- 11–12 Five-way A–E design and the audited validation split with the frozen decision rule.
+- 13 Divider II.
+- 14 Reproduction and baselines; 15 qualitative cases; 16 the primary PSNR endpoint and why the rule
+  failed; 17 all six pre-specified metrics; 18 the regression / diagnostic / null triplet; 19 budget
+  check vs the fine-tuning shift; 20 detection; 21 runtime and the separate self-ensemble result.
+- 22 Validity threats; 23 conclusion.
+- B1 exact settings and manifest hashes; B2 the statistical procedure; B3 detector scope and label
+  mapping; B4 selected references in the report's numbering.
+
+## Fixes made while reviewing the rendered slides
+
+- Hairlines were drawn as filled rectangles and LibreOffice rendered the theme effect as a soft grey
+  band on short rules; they are now straight connectors, crisp in both PowerPoint and LibreOffice.
+- Divider accent rule sat directly under the blurb and read as an underline; it now separates the title
+  from the blurb.
+- The validation audit trail collided with the frozen-rule divider; spacing corrected.
+- The qualitative slide ran into the footer and its caption wrapped onto the footer line; image and
+  caption resized.
+- Sobel differences (≈5 × 10⁻⁵) were rounding to "0.0000" in the six-metric table; now shown to five
+  decimals.
+- Paired-bootstrap intervals in the budget table wrapped onto two lines; column widths rebalanced.
+- Retinex figure no longer carries its own small caption inside the image (duplicated the slide caption).
+
+## Checks
+
+- `scripts/check_numbers.py` now also scans `presentation_final_v3.pptx`:
+  **995 decimal numbers, 0 untraceable** (four decks included).
+- PDF exported from the editable PPTX with `soffice`, metadata set, all 27 slides rendered and
+  inspected at full size.
+- No result was recomputed, retuned or re-selected. The same one-seed A–E study, the same audited
+  split, the same frozen rule, and the same scoped detector claim are presented.
+
+## Caveats kept visible
+
+- Target-edge conditioning still shows no reliable overall PSNR gain; the dark-SSIM regression and the
+  failed pre-registered rule are on slides 16–18.
+- Sobel edge error is labelled a custom gradient-magnitude diagnostic wherever it appears.
+- The detection result is scoped to the frozen COCO-pretrained YOLOv8m on ExDark, no detector
+  retraining.
+- LOL-v2-real stays context-only (91/100 test images occur in LOL-v1 training).
+- The 8-way self-ensemble is presented as a separate inference-only experiment, not as a loss result.
+
+## Rebuild
+
+```bash
+conda activate llie
+python scripts/make_deck_v3_figures.py
+python scripts/make_slides_v3.py
+soffice --headless --convert-to pdf presentation/presentation_final_v3.pptx --outdir presentation/
+```
