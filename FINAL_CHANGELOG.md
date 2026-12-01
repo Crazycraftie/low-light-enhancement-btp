@@ -13,8 +13,8 @@ Editable sources and PDFs before this revision are in `backup/pre_handoff/` (git
 - **Abstract / keywords / contributions** rewritten around the final evidence. The earlier SNR-loss
   dark-region result is explicitly scoped to the original 15-image LOL-v1 study.
 - **Introduction**: added the motivation paragraph on local residuals responding to real edges and texture.
-- **Related work**: added *Recent Structure-, Frequency-, and Content-Guided LLIE* and references [29]–[34]
-  in `report/refs.bib`. These are literature context only; no novelty or quantitative comparison is claimed.
+- **Related work**: added *Recent Structure-, Frequency-, and Content-Guided LLIE* and six new entries
+  in `report/refs.bib` (IEEEtran numbering [24]–[29] in the built PDF). These are literature context only; no novelty or quantitative comparison is claimed.
 - **Objectives**: replaced the gap prose with a research-question/investigation/evidence table.
 - **Extension section (VI)** rewritten with: the exact training-only weighting equations
   (`w_raw = 1 + α(1−r_SNR)(1−β e_target)`; gradient loss and combined objective), the A–E matrix,

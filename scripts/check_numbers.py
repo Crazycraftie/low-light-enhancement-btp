@@ -140,7 +140,7 @@ def sources():
     for p in sorted((ROOT / "report/tables").glob("*.tex")):
         yield f"report/tables/{p.name}", p.read_text()
     yield "README.md", (ROOT / "README.md").read_text()
-    for deck in ("final.pptx", "presentation_final_revised.pptx"):
+    for deck in ("final.pptx", "presentation_final_revised.pptx", "presentation_final_v2.pptx"):
         prs = Presentation(ROOT / "presentation" / deck)
         for i, s in enumerate(prs.slides, 1):
             parts = []
