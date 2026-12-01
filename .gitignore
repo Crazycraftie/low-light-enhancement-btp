@@ -50,3 +50,6 @@ report/overleaf_report.zip
 
 # Local backups of sources before revision (not committed)
 backup/
+
+# Course work — internship report/deck, not part of the BTP submission
+internship/
