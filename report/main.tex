@@ -42,11 +42,11 @@ images (mAP50 0.662); every enhancer lowers zero-shot detection performance.
 The project further investigates noise-aware fine-tuning. An initial SNR-weighted loss experiment motivated a
 follow-up controlled study of five objectives: L1, SNR-weighted L1, SNR-weighted L1 with gradient preservation,
 target-edge-conditioned SNR weighting, and the combined target-edge-conditioned and gradient objective. On the
-held-out LOL-v2-synthetic test set, the combined objective (E) improves mean PSNR over the L1 control (A) by only
+held-out LOL-v2-syn (synthetic) test set, the combined objective (E) improves mean PSNR over the L1 control (A) by only
 0.0165~dB, with 46 of 100 per-image wins and Holm-adjusted $p=0.086$; on LOL-v1 test the mean difference is
 0.0055~dB and is not distinguishable from zero. The pre-registered rule for an overall PSNR advantage is therefore
 not met. A custom Sobel edge-error diagnostic improves for all 15 LOL-v1 test images, but dark-region SSIM worsens
-for 79 of 100 LOL-v2-synthetic images. A 20,000-iteration A/E durability check also shows no PSNR advantage for E.
+for 79 of 100 LOL-v2-syn images. A 20,000-iteration A/E durability check also shows no PSNR advantage for E.
 The results emphasize that a gain in a structural diagnostic need not translate into overall enhancement gains, and
 that fine-tuning effects depend on the evaluation dataset.
 \end{abstract}
@@ -652,11 +652,11 @@ frozen; LOL-v2-real is contextual only for LOL-v1-trained models.}
 Split / dataset & Use & Images & Notes \\
 \midrule
 LOL-v1 Train & Fine-tuning & 485 & All pairs retained; no post-hoc holdout. \\
-LOL-v2 Syn Train (validation subset) & External validation source & 100 & Drawn from the 900 training pairs:
+LOL-v2-syn Train (validation subset) & External validation source & 100 & Drawn from the 900 training pairs:
 130 excluded by the exact/perceptual-hash audit, 770 candidates left. \\
-LOL-v2 Syn Test & Held-out evaluation & 100 & Used once, after the protocol was frozen. \\
+LOL-v2-syn Test & Held-out evaluation & 100 & Used once, after the protocol was frozen. \\
 LOL-v1 Test & Held-out evaluation & 15 & Used once, after the protocol was frozen. \\
-LOL-v2 Real & Benchmark context only & 100 & 91/100 test images overlap LOL-v1 Train; not independent here. \\
+LOL-v2-real & Benchmark context only & 100 & 91/100 test images overlap LOL-v1 Train; not independent here. \\
 LIME / DICM / MEF & No-reference evaluation & 10 / 69 / 17 & NIQE only where computed. \\
 ExDark & Downstream detection & 1200 & Frozen COCO-pretrained YOLOv8m. \\
 \bottomrule
@@ -876,7 +876,7 @@ a color cast. Both fine-tuned runs preserve the overall appearance.}
 reliable, dataset-independent PSNR improvement. E's small 10k held-out lead fails the frozen rule on both sets, and at
 20k the mean difference is non-positive on both. The narrower Sobel edge-error finding is consistent with the gradient
 term but is a custom diagnostic tied to that objective and based on 15 images. The dark-region results are the
-counterpoint: E worsens dark-region SSIM on 79 of 100 LOL-v2-synthetic test images. A lower Sobel gradient error
+counterpoint: E worsens dark-region SSIM on 79 of 100 LOL-v2-syn test images. A lower Sobel gradient error
 therefore does not guarantee better local structural similarity or better enhancement overall. The largest observed
 effect is the dataset-dependent shift caused by fine-tuning itself: L1 fine-tuning improves mean PSNR on LOL-v2-syn
 test but reduces it on LOL-v1 test relative to the released checkpoint, and this shift is much larger than the
@@ -895,9 +895,9 @@ not automatically improve a detector trained on normal-light data.
 The follow-up fine-tuning study compared L1, SNR-weighted, gradient-preserving, target-edge-conditioned and combined
 objectives. The combined objective produced a small reduction in the custom Sobel edge-error metric on LOL-v1 test,
 but it did not satisfy the pre-registered criterion for an overall PSNR advantage on either held-out dataset. It also
-worsened dark-region SSIM on most LOL-v2-synthetic test images, and a 20k A/E duration check revealed no PSNR
+worsened dark-region SSIM on most LOL-v2-syn test images, and a 20k A/E duration check revealed no PSNR
 advantage. Fine-tuning itself produced a larger dataset-dependent shift than the differences among loss variants: it
-improved LOL-v2-synthetic performance while reducing LOL-v1 performance relative to the released checkpoint. The main
+improved LOL-v2-syn performance while reducing LOL-v1 performance relative to the released checkpoint. The main
 conclusion is therefore not that the proposed loss is superior, but that noise weighting, structural diagnostics,
 fine-tuning duration and evaluation domain must be assessed together. The contribution is a controlled, reproducible
 investigation that reports negative results alongside positive diagnostics.
