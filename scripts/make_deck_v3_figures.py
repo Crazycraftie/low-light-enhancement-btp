@@ -272,17 +272,19 @@ def noise_strip():
               ("Zero-DCE\nlearned enhancement", zd.crop(box)),
               ("Ground truth\nnormal-light reference", gt.crop(box))]
 
-    fig, axes = plt.subplots(1, 4, figsize=(7.4, 1.56), dpi=300)
+    fig, axes = plt.subplots(1, 4, figsize=(7.4, 1.78), dpi=300)
     for ax, (label, im) in zip(axes, panels):
         ax.imshow(im)
         ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values():
             sp.set_color(GRID); sp.set_linewidth(0.8)
         head, role = label.split("\n")
-        ax.set_title(head, fontsize=8.5, color=INK, pad=10)
-        ax.text(0.5, 1.035, role, transform=ax.transAxes, ha="center", va="bottom",
+        # two separate lines with clear leading, both above the panel
+        ax.text(0.5, 1.185, head, transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=8.6, color=INK)
+        ax.text(0.5, 1.045, role, transform=ax.transAxes, ha="center", va="bottom",
                 fontsize=7.2, color=MUTED, style="italic")
-    fig.subplots_adjust(left=0.004, right=0.996, top=0.83, bottom=0.01, wspace=0.02)
+    fig.subplots_adjust(left=0.004, right=0.996, top=0.735, bottom=0.01, wspace=0.02)
     fig.savefig(OUT / "noise_strip.png", dpi=300, facecolor="white")
     plt.close(fig)
 

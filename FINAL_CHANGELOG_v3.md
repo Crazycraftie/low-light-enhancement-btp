@@ -170,3 +170,21 @@ simplest fix fails.
 
 `presentation/viva_prep_v3.md` was regenerated from the PPTX. `python scripts/check_numbers.py`
 still reports 996 decimal numbers, 0 untraceable.
+
+## Spacing pass
+
+Measured from the exported PDF rather than by eye: every text block and image on every slide
+was checked against the margins (0.75in left, 12.58in right) and the footer band (7.10in).
+
+- **Title slide.** The three-image strip ended at 12.75in, 0.17in past the right margin. The strip
+  is now 6.42in wide starting at 6.42in, ending at 12.54in.
+- **Slide 16.** The PSNR table's column widths summed to 12.83in inside an 11.83in table, so the
+  table ran off the page and the last column was clipped. Widths now sum to 11.83in.
+- **Slide 18.** The status tags ("REGRESSION", "SMALL GAIN", "NOT ESTABLISHED") ended 0.07in past
+  the hairline they sit on. They now end on it.
+- **Slide 3.** The two-line panel labels were crowded: the italic role line nearly touched the
+  panel. The label block now has clear leading between the head, the role and the image, and the
+  figure is sized to match.
+- **Slide 2.** No change needed: three equal blocks, one baseline rule, one closing line.
+
+No text or number changed in this pass.

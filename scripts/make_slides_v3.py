@@ -313,7 +313,7 @@ def build():
              (R / "retinexformer" / "LOLv1" / "493.png", "Released Retinexformer"),
              (ROOT / "data/LOLv1/Test/target/493.png", "Ground truth")]
     for i, (p, lab) in enumerate(shots):
-        x = 6.55 + i * 2.12
+        x = 6.42 + i * 2.08
         picture(s, p, x, 4.60, 1.96, 1.31)
         tx(s, x, 5.98, 1.96, 0.24, lab, 9, MUTED, align=PP_ALIGN.CENTER)
     rule(s, 0.95, 6.82, SW - 1.9, RULE, 0.75)
@@ -380,8 +380,8 @@ with the normal-light reference. The gain improves visibility, but it amplifies 
 cannot correct a colour cast that varies across the frame, and it cannot bring back texture that was never recorded.
 
 This is why the project works on a learned model and on its loss, not on a brightness curve.""")
-    picture(s, OUT / "assets" / "v3" / "noise_strip.png", M, 1.74, 11.4, 2.45)
-    tx(s, M, 4.26, CW, 0.3,
+    picture(s, OUT / "assets" / "v3" / "noise_strip.png", M, 1.70, 11.0, 2.70)
+    tx(s, M, 4.44, CW, 0.3,
        "Our crop from LOL-v1 test frame 79; the Zero-DCE panel is our own run. All four panels use the same display range.",
        9.5, MUTED, italic=True, align=PP_ALIGN.CENTER)
     cols = [("Noise", "A fixed gain amplifies existing noise along with the signal."),
@@ -389,8 +389,8 @@ This is why the project works on a learned model and on its loss, not on a brigh
             ("Detail", "Scaling pixel intensities cannot recover texture that was not recorded.")]
     for i, (head, body) in enumerate(cols):
         x = M + i * (CW / 3)
-        tx(s, x, 4.92, CW / 3 - 0.35, 0.3, head, 12, NAVY, True)
-        tx(s, x, 5.26, CW / 3 - 0.35, 0.9, body, 12.5, INK, line=1.2)
+        tx(s, x, 5.02, CW / 3 - 0.35, 0.3, head, 12, NAVY, True)
+        tx(s, x, 5.36, CW / 3 - 0.35, 0.9, body, 12.5, INK, line=1.2)
     tx(s, M, 6.42, CW, 0.35,
        "×6 is a diagnostic, not a trained enhancement method.",
        11, MUTED, italic=True)
@@ -755,7 +755,7 @@ positive changes lift the mean. That is exactly the case the rule was written to
             [f"LOL-v1 (n = {v1['n']})", f"{v1['mean_ref']:.4f}", f"{v1['mean_new']:.4f}", sgn(v1["mean_diff"]),
              f"[{sgn(v1['ci95'][0])}, {sgn(v1['ci95'][1])}]", f"{v1['wins']}/{v1['n']}",
              f"{v1['p_holm']:.3f}", "not met"]]
-    table(s, rows, M, 5.42, CW, [2.5, 1.35, 1.35, 1.35, 2.75, 1.1, 1.1, 1.33], size=10.5, row_h=0.44, header=9.0)
+    table(s, rows, M, 5.42, CW, [2.3, 1.3, 1.3, 1.35, 2.4, 1.05, 1.05, 1.08], size=10.5, row_h=0.44, header=9.0)
     tx(s, M, 6.86, CW, 0.3,
        "Paired percentile bootstrap, 10,000 resamples. Holm correction across the six pre-specified metrics.",
        9.5, MUTED, italic=True)
@@ -838,7 +838,7 @@ does not pass, so I call it not established rather than a loss.""")
         tx(s, 4.45, y + 0.02, 4.5, 0.45, nums, 18, INK, True, DISPLAY)
         tx(s, 4.45, y + 0.50, 6.2, 0.3, line2, 10.5, MUTED)
         col = RUST if tag == "REGRESSION" else (GREEN if tag == "SMALL GAIN" else MUTED)
-        tx(s, 11.05, y + 0.18, 1.6, 0.3, tag, 9, col, True, align=PP_ALIGN.RIGHT, spc=80)
+        tx(s, 10.93, y + 0.18, 1.65, 0.3, tag, 9, col, True, align=PP_ALIGN.RIGHT, spc=80)
         rule(s, M, y + 0.92, CW, RULE, 0.75)
         y += 1.22
     tx(s, M, 5.50, CW, 0.85,
