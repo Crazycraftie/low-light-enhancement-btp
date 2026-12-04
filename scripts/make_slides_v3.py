@@ -185,6 +185,12 @@ def caption(s, x, y, w, number, text, size=9.5):
     _style(r, size, MUTED, False, BODY, italic=True)
 
 
+def takeaway(s, text, y=6.22, x=M, w=CW, size=13.5):
+    """One-line speaking cue at the foot of a method slide: label, then the sentence."""
+    tx(s, x, y, w, 0.22, "KEY TAKEAWAY", 8.5, ACCENT, True, spc=180)
+    tx(s, x, y + 0.24, w, 0.55, text, size, NAVY, False, DISPLAY, italic=True, line=1.15)
+
+
 def bullet_list(s, items, x, y, w, size=15, gap=9, line=1.06, color=INK):
     tf = _frame(s, x, y, w, 4.6)
     for i, item in enumerate(items):
@@ -415,7 +421,7 @@ SAY: The first part is the method. I keep it short because the interesting decis
 what is held fixed, what is varied, and what was fixed before the test sets were opened.""")
 
     # ---------------------------------------------------------------- 5 Retinex
-    s = slide("The Retinex model, and where noise enters",
+    s = slide("Retinex: separating illumination and reflectance",
               "Background", """
 SAY: Retinex writes the observed image as reflectance times illumination. Reflectance is the surface colour we want;
 illumination is the light falling on the scene. Enhancement estimates the illumination and replaces it with a brighter
@@ -423,118 +429,96 @@ one.
 
 The illustration is a textbook decomposition of a real test frame, not the network's internal maps. The important
 point is the division: if the estimated illumination is small, dividing by it amplifies whatever noise is already in
-the observed image. That is the mechanism the next two slides try to control.""")
+the observed image.""")
     picture(s, FIG / "retinex.png", M, 1.80, 11.83, 3.15)
     caption(s, M, 4.98, 11.6, 1,
             "Illustrative decomposition of a real LOL-v1 test frame. L is a Gaussian-smoothed max-RGB estimate, shown "
             "to explain the model; it is not the network's internal map.")
-    tx(s, M, 5.42, 1.6, 0.5, "I = R · L", 22, NAVY, True, DISPLAY)
-    tx(s, 2.55, 5.46, 4.6, 0.9, "I observed image, R reflectance, L illumination (element-wise product).", 12.5, INK, line=1.2)
-    tx(s, 7.55, 5.46, 5.0, 1.1,
-       "Enhancement replaces L with a brighter estimate. Dividing by a small L is what amplifies noise in the dark.",
-       12.5, INK, line=1.2)
+    tx(s, M, 5.30, 2.3, 0.55, "I = R · L", 24, NAVY, True, DISPLAY)
+    tf = _frame(s, 3.15, 5.38, 9.35, 0.55)
+    p = tf.paragraphs[0]; p.line_spacing = 1.25
+    for sym, words in (("I", "observed image"), ("R", "reflectance, the intrinsic appearance"),
+                       ("L", "illumination")):
+        r = p.add_run(); r.text = sym
+        _style(r, 15, NAVY, True, DISPLAY)
+        r = p.add_run(); r.text = "  " + words + "     "
+        _style(r, 12.5, INK, False, BODY)
+    takeaway(s, "Recovering R means dividing by a small L, and that amplifies the noise already in I.", 6.12)
     s.notes_slide.notes_text_frame.text = (
-        "Retinex is the model behind Retinexformer. Two things to take away: the decomposition is a model, not a "
-        "physical measurement, and the inverse problem is ill-conditioned in dark regions.\n\n"
-        "If asked about the illumination map shown: it is a Gaussian-smoothed max-RGB estimate that I computed to "
-        "illustrate the equation. It is labelled as such and is not used anywhere in the experiments.").strip()
+        "Retinex is the model behind the baseline. Three symbols: the observed image I, the reflectance R we want, "
+        "and the illumination L.\n\n"
+        "The illustration is a textbook decomposition of a real test frame, not the network's internal maps. The "
+        "point to carry forward is the division: if the estimated illumination is small, dividing by it amplifies "
+        "whatever noise is already in the observed image.\n\n"
+        "If asked about the illumination map: it is a Gaussian-smoothed max-RGB estimate I computed to illustrate the "
+        "equation. It is labelled as such and is not used anywhere in the experiments.").strip()
 
     # ---------------------------------------------------------------- 6 Retinexformer
-    s = slide("Retinexformer: three stages, one corruption model",
+    s = slide("Retinexformer: the baseline network, unchanged",
               "Background", """
-SAY: The baseline has three stages. A small network estimates illumination and produces a first light-up image.
-That image is still corrupted by noise and artefacts. The third stage is an illumination-guided transformer that
-restores it, using the illumination features as a guide.
+SAY: The baseline has three stages. A small network estimates illumination and produces a first light-up image. That
+image is still corrupted by noise and artefacts. The third stage is an illumination-guided transformer that restores
+it, using the illumination features as a guide.
 
-The detail that motivated my loss study is here: illumination awareness is not explicit noise estimation. The network
-is told where the light is, not where the noise is. The SNR loss adds that second kind of information.""")
+I keep this architecture exactly as published. My work changes the training objective, not the network. The detail
+that motivated the loss study is here: illumination awareness is not noise estimation. The network is told where the
+light is, not where the noise is.""")
     picture(s, ROOT / "report" / "figures" / "architecture.png", M, 1.78, 8.35, 4.70)
-    caption(s, M, 6.58, 8.2, 2, "Retinexformer architecture: illumination estimator, light-up, and the IGT restoration stage.")
-    steps = [("01  Illumination estimation", "A light-weight CNN predicts a light-up feature map from the dark input."),
-             ("02  Initial light-up", "I · L + I gives a first bright image that is still noisy."),
-             ("03  IGT restoration", "An illumination-guided transformer removes the corruption.")]
+    caption(s, M, 6.58, 8.2, 2,
+            "Retinexformer architecture, adopted from [7] and unchanged in this study: illumination estimator, "
+            "light-up, and the IGT restoration stage.")
+    steps = [("01  Illumination estimation", "A small CNN estimates the light-up feature map."),
+             ("02  Initial light-up", "I · L + I gives a brighter image; noise remains."),
+             ("03  IGT restoration", "An illumination-guided transformer restores it.")]
     y = 1.85
     for head, body in steps:
         tx(s, 9.55, y, 3.05, 0.3, head, 12.5, NAVY, True)
-        tx(s, 9.55, y + 0.34, 3.05, 0.85, body, 12, INK, line=1.2)
-        rule(s, 9.55, y + 1.22, 1.35, RULE, 0.75)
-        y += 1.42
-    tx(s, 9.55, 6.05, 3.05, 0.9,
-       "Illumination awareness is not noise estimation. That gap motivated the SNR-weighted loss.",
-       11.5, ACCENT, italic=True, line=1.2)
-    tx(s, 9.55, 6.82, 3.05, 0.25, "≈1.61 M parameters in this configuration.", 9, MUTED)
+        tx(s, 9.55, y + 0.30, 3.05, 0.55, body, 12, INK, line=1.2)
+        rule(s, 9.55, y + 0.80, 1.35, RULE, 0.75)
+        y += 1.10
+    takeaway(s, "Illumination-aware is not noise-aware: the network is told where the light is, not where the noise is.",
+             5.32, x=9.55, w=3.05, size=12)
+    tx(s, 9.55, 6.45, 3.05, 0.25, "≈1.61 M parameters in this configuration.", 9, MUTED)
     s.notes_slide.notes_text_frame.text = (
         "Stage one estimates illumination, stage two produces the first bright image, stage three restores it with an "
         "illumination-guided transformer. Channel-wise attention keeps the cost linear in the number of pixels.\n\n"
-        "The sentence to remember is the last one on the right: the model is illumination-aware, not noise-aware. "
-        "The loss study adds noise information explicitly.").strip()
+        "I did not redesign this network and I do not present a new architecture. Everything in the second half of the "
+        "talk changes the loss and keeps these weights and layers.\n\n"
+        "The sentence to remember is the takeaway: the model is illumination-aware, not noise-aware. The loss study "
+        "adds noise information explicitly.").strip()
 
-    # ---------------------------------------------------------------- 7 related work
-    s = slide("Where this sits in the literature",
-              "Background", """
-SAY: This is context, not a comparison. The transformer line is the direct starting point: SNR-Aware, LLFormer and
-Retinexformer. The last row matters for the novelty claim: structure-guided and SNR-guided losses already exist, so
-this project does not claim a new architecture or a new family of losses. It asks a narrower question about a
-target-edge-conditioned weight inside an unchanged pipeline.
-
-No number on this slide compares my results to these papers.""")
-    rows = [["Line of work", "Representative methods", "Relation to this study"],
-            ["Classical and Retinex priors", "HE, CLAHE [3], LIME [4]", "Baselines; illumination priors"],
-            ["Supervised CNNs", "Retinex-Net [11], KinD [12], MIRNet [14]", "Paired training, same data regime"],
-            ["Zero-shot methods", "Zero-DCE [15], SCI [16]", "No paired data; compared here"],
-            ["Transformer restoration", "SNR-Aware [5], LLFormer [6], Retinexformer [7]", "Direct starting point"],
-            ["Diffusion models", "GSAD [8], Diff-Retinex [9]", "Strong quality, high runtime"],
-            ["Structure-aware guidance", "SG-LLIE [24], LASGformer [25], FFTFormer [26], RemDiNet [28]",
-             "Closest to the loss idea; no direct comparison"]]
-    table(s, rows, M, 1.82, CW, [3.1, 4.9, 3.83], size=11, row_h=0.55, header=9.5)
-    tx(s, M, 5.72, CW, 0.9,
-       "Reference numbers are the report's IEEEtran numbers. The last row bounds the novelty claim: SNR- and "
-       "structure-guided objectives already exist, so this project tests a narrower question in an unchanged pipeline.",
-       11.5, MUTED, line=1.25)
-    s.notes_slide.notes_text_frame.text = (
-        "Read this as a map, not a scoreboard. The work starts from Retinexformer, which is a transformer in the "
-        "Retinex line.\n\n"
-        "The bottom row is the honest positioning. SG-LLIE, LASGformer, FFTFormer and RemDiNet already combine "
-        "structure or SNR guidance with enhancement, so I do not claim that idea as new. What is new here is the "
-        "controlled question and the evidence, not the architecture.").strip()
-
-    # ---------------------------------------------------------------- 8 questions
-    s = slide("Research questions, and what I implemented",
+    # ---------------------------------------------------------------- 7 gap and contribution
+    s = slide("What did we want to investigate beyond the baseline?",
               "Contribution", """
-SAY: Three questions, on the left. The first is whether target-edge information can change SNR-based weighting
-without touching the model. The second separates the gradient term from the weighting. The third leaves image
-quality and asks whether any of this helps a detector.
+SAY: Three things the baseline already does, and what each one leaves open. Illumination-guided restoration does not
+use a local SNR proxy in its loss. Local SNR weighting helps, but the residual it uses also fires on real edges. Pixel
+reconstruction does not penalise gradient error directly.
 
-On the right is what I actually built: the evaluation pipeline, the two losses, the overlap audit and fixed
-validation split, and the per-image statistics. I use 'implemented' and 'investigated', not 'invented'.""")
-    tx(s, M, 1.80, 5.9, 0.28, "RESEARCH QUESTIONS", 10, ACCENT, True, spc=180)
-    numbered(s, [
-        ("Can target-edge information change SNR-based weighting?",
-         "The architecture stays fixed; only the loss weights change. H1: it moves where the loss concentrates."),
-        ("Does a gradient term improve a structural diagnostic, and at what cost?",
-         "Measured on a Sobel edge-error diagnostic alongside PSNR, SSIM and LPIPS."),
-        ("Does enhancement help a frozen detector?",
-         "COCO-pretrained YOLOv8m on ExDark, no detector retraining."),
-    ], M, 2.22, 5.9, size=14, gap=18, num=20)
-    rule(s, 6.95, 1.86, 0.75, RULE, 0.75)
-    tx(s, 7.25, 1.80, 5.35, 0.28, "WHAT I IMPLEMENTED", 10, ACCENT, True, spc=180)
-    bullet_list(s, [
-        "Reproduced the released evaluation pipeline and the per-image CSV protocol.",
-        "Implemented the SNR-weighted and target-edge-conditioned losses with the architecture fixed.",
-        "Built the overlap audit, the fixed validation split and the matched A–E runs.",
-        "Implemented the diagnostic maps and the frozen-detector evaluation.",
-    ], 7.25, 2.24, 5.35, size=13.5, gap=13)
-    rule(s, M, 6.28, CW, RULE, 0.75)
-    tx(s, M, 6.42, CW, 0.5,
-       "A–E uses one seed and one initial checkpoint. No seed-robustness claim is made anywhere in this talk.",
-       11, MUTED, italic=True)
+Those three gaps are what the experiment tests. The architecture stays fixed; the question is about the loss.""")
+    rows = [["Existing capability", "Limitation or open question", "Our investigation"],
+            ["Illumination-guided restoration", "The loss has no local SNR term",
+             "SNR-weighted reconstruction"],
+            ["Local SNR weighting", "The residual also fires on real edges",
+             "Target-edge-conditioned weights"],
+            ["Pixel reconstruction", "Gradient error is not penalised", "Gradient preservation term"]]
+    table(s, rows, M, 1.85, CW, [3.5, 4.6, 3.73], size=11.5, row_h=0.78, header=9.5)
+    tx(s, M, 5.10, 4.2, 0.26, "RESEARCH OBJECTIVE", 9.5, ACCENT, True, spc=180)
+    tx(s, M, 5.38, CW, 0.6,
+       "Investigate how noise and structural information change restoration when the network architecture stays fixed.",
+       15, NAVY, line=1.2)
+    tx(s, M, 5.95, CW, 0.3,
+       "SNR- and structure-guided objectives already exist (SG-LLIE, LASGformer, FFTFormer, RemDiNet): the "
+       "contribution is the controlled test, not the idea. Full comparison in backup B5.", 10.5, MUTED)
+    takeaway(s, "Same architecture, two weightings and one extra term: the experiment is about the loss.", 6.34)
     s.notes_slide.notes_text_frame.text = (
-        "This slide is the boundary between what the project asks and what I personally built. The questions are on "
-        "the left; the implementation is on the right.\n\n"
-        "The wording matters. I did not invent a new architecture. I implemented two loss variants inside the "
-        "existing model, and I built the protocol that makes the comparison interpretable.").strip()
+        "This slide replaces the literature table in the main talk. The table is in the backup; what matters live is "
+        "the gap.\n\n"
+        "Three capabilities, three limits, three things I actually test. Illumination guidance does not use a local "
+        "SNR term. The SNR residual also fires on edges. Pixel loss ignores gradients.\n\n"
+        "I do not claim that SNR- or structure-guided losses are new. SG-LLIE, LASGformer, FFTFormer and RemDiNet "
+        "already combine those ideas with enhancement. What is new here is the controlled question and the evidence.").strip()
 
-    # ---------------------------------------------------------------- 9 SNR
+    # ---------------------------------------------------------------- 8 SNR
     s = slide("The SNR loss reweights dark, noisy pixels",
               "Method", """
 SAY: These are the actual maps for one validation image. The residual is the difference between the grey image and a
@@ -542,91 +526,88 @@ five-by-five local mean. That is a proxy for corruption, not a sensor-noise meas
 divided by that residual, converted to a per-image rank so that the weighting does not depend on global brightness.
 The weight is one plus alpha times one minus the rank, normalised to mean one.
 
-The earlier exploratory result is at the bottom. It is a separate fifteen-image experiment and it did not generalise
-when the extension was tested properly.""")
-    picture(s, FIG / "snr_flow.png", M, 1.80, 11.7, 3.0)
-    caption(s, M, 4.86, 11.6, 3, "Input, local-residual proxy, SNR rank and the resulting weights, for one fixed validation frame.")
-    picture(s, FIG / "eq_snr.png", M, 5.30, 11.83, 0.55)
-    tx(s, M, 5.98, 5.6, 0.75,
-       "n = |g − b| responds to noise and to genuine texture. It is a proxy computed from the input, not a measured noise map.",
-       10.5, MUTED, line=1.2)
-    tx(s, 6.55, 5.98, 5.9, 0.75,
-       "The per-image rank makes the weight invariant to global brightness; the mean weight is normalised to 1.",
-       10.5, MUTED, line=1.2)
-    rule(s, M, 6.62, CW, RULE, 0.75)
-    tx(s, M, 6.74, CW, 0.3,
-       "Earlier exploratory result, separate from the extension: dark-region PSNR 24.89 → 24.91 dB, 13/15 LOL-v1 wins (p = 0.004). "
-       "It did not reproduce as a general effect.", 9.5, MUTED, italic=True)
+The limitation is the point of the next slide: the same residual that marks noise also marks texture.""")
+    picture(s, FIG / "snr_flow.png", M, 1.78, 11.7, 2.95)
+    caption(s, M, 4.80, 11.6, 3,
+            "Input, local-residual proxy, SNR rank and the resulting weights, for one fixed validation frame. The "
+            "residual is computed from the input, not measured from the sensor.")
+    picture(s, FIG / "eq_snr.png", M, 5.22, 11.83, 0.55)
+    takeaway(s, "The residual responds to noise and to texture alike, so the weight cannot tell them apart on its own.",
+             5.86)
+    rule(s, M, 6.55, CW, RULE, 0.75)
+    tx(s, M, 6.66, CW, 0.3,
+       "Earlier exploratory result, separate from the extension: dark-region PSNR 24.89 → 24.91 dB, 13/15 LOL-v1 wins "
+       "(p = 0.004). It did not reproduce as a general effect.", 9.5, MUTED, italic=True)
     s.notes_slide.notes_text_frame.text = (
         "The mechanism is simple: in a dark frame the residual is large relative to the local mean, so the SNR is low, "
-        "so the weight is high. The rank normalisation is what makes the map usable across images of different brightness.\n\n"
-        "Be precise about the residual: it is a proxy. It fires on texture as well as on noise. That limitation is one "
-        "reason the extension also uses an edge map.").strip()
+        "so the weight is high. The rank normalisation is what makes the map usable across images of different "
+        "brightness.\n\n"
+        "Be precise about the residual: it is a proxy. It fires on texture as well as on noise. That limitation is the "
+        "takeaway, and it is the reason the extension also uses an edge map.\n\n"
+        "The small footnote is a separate fifteen-image experiment from earlier in the project. It is not part of the "
+        "A-E result and it did not generalise.").strip()
 
-    # ---------------------------------------------------------------- 10 extension
-    s = slide("Extension: target-edge-conditioned SNR weighting",
+    # ---------------------------------------------------------------- 9 training framework
+    s = slide("Training framework: what actually changed",
               "Method", """
-SAY: The extension changes one thing in the weight: a Sobel edge score of the clean target. Where the target has a
-confident edge, the extra SNR weight is reduced by beta. The second change is a gradient term between prediction and
-target, weighted by lambda.
+SAY: This is the whole contribution in one picture, and it is a training diagram, not an architecture. The low-light
+input goes through the unchanged network to a prediction. The same input also gives the local SNR rank. The clean
+target gives the Sobel edge score and the reconstruction reference. The two signals set the weights in the loss.
 
-The important boundary is on the slide. The target edge map exists only during training. It is a supervisory signal,
-like any reconstruction target, and it is not an input to the network at inference. I call this target-edge-conditioned
-SNR weighting; I do not call it an improved noise estimator.""")
-    picture(s, FIG / "ext_flow.png", M, 1.76, 11.83, 2.55)
-    caption(s, M, 4.42, 11.6, 4,
-            "Input, SNR rank from the input, Sobel edge score from the clean target (training only), the resulting weight, "
-            "and the prediction.")
-    picture(s, FIG / "eq_ext.png", 1.35, 4.90, 10.6, 1.30)
-    tx(s, M, 6.32, 5.8, 0.5,
-       "e_target is computed from the clean target and enters only the training weight.  β = 0.5, λ_grad = 0.1.",
-       10.5, MUTED, line=1.2)
-    tx(s, 7.25, 6.32, 5.25, 0.5,
-       "No architecture change, no new parameters, and no target at inference.",
-       10.5, MUTED, line=1.2)
-    rule(s, M, 6.88, CW, RULE, 0.75)
+At inference there is no target and no edge map: the input goes through the same network and comes out. No new layers,
+no new parameters, no new inputs.""")
+    picture(s, FIG / "train_flow.png", M, 1.70, 11.30, 4.00)
+    band = s.shapes.add_shape(1, Inches(M), Inches(5.82), Inches(CW), Inches(0.40))
+    band.fill.solid(); band.fill.fore_color.rgb = BAND; band.line.fill.background()
+    tx(s, M + 0.14, 5.90, CW - 0.28, 0.26,
+       "Inference:   low-light input  →  unchanged Retinexformer  →  enhanced image.   No clean target, no edge map.",
+       11, INK)
+    takeaway(s, "Same network and the same parameters: only the loss changes, and the clean target exists only while training.",
+             6.38)
     s.notes_slide.notes_text_frame.text = (
-        "Two changes, one idea: the loss should not push hardest at pixels where the target already tells us there is a "
-        "real edge, and it should compare gradients directly.\n\n"
-        "The training-only boundary is the question the panel will ask. The target edge is a supervisory signal used to "
-        "set loss weights. At inference the model sees only the low-light input; there is no target dependency in the "
-        "inference graph.").strip()
+        "Read it as two loops that meet at the loss. The forward path is untouched: input, network, prediction. The "
+        "conditioning path uses the input for the SNR rank and the target for the Sobel edge score.\n\n"
+        "The weights combine both, and the loss is the weighted reconstruction plus the gradient term. Only the "
+        "parameters of the existing network are updated.\n\n"
+        "The bottom strip is the boundary the panel will ask about: at inference the model sees only the low-light "
+        "input. The clean target is a supervisory signal used to set loss weights during training, exactly like the "
+        "reconstruction target itself.").strip()
 
-    # ---------------------------------------------------------------- 11 A-E
+    # ---------------------------------------------------------------- 10 A-E
     s = slide("Five matched objectives, one varied factor at a time",
-              "Method", """
-SAY: This is the design. A is plain L1, the matched control. B adds SNR weighting. C isolates the gradient term on top
-of B. D isolates edge conditioning on top of B. E combines both. Every run starts from the same released checkpoint,
-uses the same 485 pairs, the same seed, batch size, crop and schedule.
+              "Experiments", """
+SAY: This is the design as a matrix. A is plain L1, the matched control. B adds SNR weighting. C isolates the gradient
+term on top of B. D isolates edge conditioning on top of B. E combines both. Every run starts from the same released
+checkpoint, uses the same 485 pairs, the same seed, batch size, crop and schedule.
 
 The coefficients are experimental settings, not tuned optima. They were fixed after a pilot and then left alone. A
-separate A/E pair was retrained for twenty thousand iterations to check whether the conclusion was just a budget
-effect.""")
-    rows = [["ID", "Objective", "α", "β", "λ_grad", "Factor isolated"],
-            ["A", "L1", "1.0", "0", "0", "Matched control"],
-            ["B", "SNR-weighted L1", "1.0", "0", "0", "Noise-aware weighting"],
-            ["C", "SNR-weighted L1 + gradient", "1.0", "0", "0.1", "Gradient term"],
-            ["D", "Target-edge-conditioned SNR L1", "1.0", "0.5", "0", "Edge conditioning"],
-            ["E", "Target-edge-conditioned SNR + gradient", "1.0", "0.5", "0.1", "Combined"]]
-    table(s, rows, M, 1.82, CW, [0.85, 4.85, 0.9, 0.9, 1.1, 3.23], size=11.5, row_h=0.56, header=9.5)
-    tx(s, M, 5.30, CW, 0.6,
-       "Official LOL_v1.pth  ·  485 training pairs  ·  seed 42  ·  batch 8  ·  128×128 crops  ·  "
-       "Adam, 2e−5 cosine  ·  10k iterations", 11.5, INK)
-    tx(s, M, 5.86, CW, 0.5,
-       "All five runs share the same initialisation and the same sampling schedule (manifest hash cf6b1cc2…).",
-       11, MUTED)
-    rule(s, M, 6.38, CW, RULE, 0.75)
-    tx(s, M, 6.52, CW, 0.6,
-       "Separate durability check: A and E retrained from scratch for 20k iterations, same recipe otherwise. "
-       "It tests the budget, not a new hypothesis.", 10.5, MUTED, italic=True, line=1.2)
+separate A/E pair was retrained for twenty thousand iterations to check whether the conclusion was a budget effect.""")
+    rows = [["Variant", "SNR weighting", "Edge conditioning", "Gradient loss"],
+            ["A   L1 (control)", "—", "—", "—"],
+            ["B   SNR", "●", "—", "—"],
+            ["C   SNR + gradient", "●", "—", "●"],
+            ["D   Edge-SNR", "●", "●", "—"],
+            ["E   Combined", "●", "●", "●"]]
+    table(s, rows, M, 1.85, CW, [3.6, 2.8, 2.8, 2.63], size=12, row_h=0.48, header=10)
+    tx(s, M, 4.95, CW, 0.3,
+       "Same model  ·  same initialisation  ·  same 485 pairs  ·  seed 42  ·  same sampling schedule (cf6b1cc2…)",
+       11.5, INK)
+    tx(s, M, 5.35, CW, 0.3,
+       "α = 1.0   ·   β = 0.5 for D and E   ·   λ_grad = 0.1 for C and E.  Fixed after a pilot, not retuned.",
+       10.5, MUTED)
+    tx(s, M, 5.78, CW, 0.4,
+       "Durability check, separate from the main design: A and E retrained from scratch for 20k iterations. "
+       "It tests the budget, not a new hypothesis.", 9.5, MUTED, italic=True)
+    takeaway(s, "Each column is one factor. A is the matched control; E is the combined objective.", 6.34)
     s.notes_slide.notes_text_frame.text = (
         "A to E is a two-by-two design plus a control. B is the SNR factor. C adds the gradient to B. D adds edge "
         "conditioning to B. E is both.\n\n"
         "Why these coefficients: they were chosen in a small pilot and then frozen. I do not claim they are optimal, "
-        "and I did not retune them after seeing the test results.").strip()
+        "and I did not retune them after seeing the test results.\n\n"
+        "The bottom line is the budget check, not a second experiment.").strip()
 
-    # ---------------------------------------------------------------- 12 protocol
-    s = slide("Validation design and the overlap audit",
+    # ---------------------------------------------------------------- 11 protocol
+    s = slide("Data protocol: audited validation, untouched test sets",
               "Protocol", """
 SAY: The validation set could not come from LOL-v1 training, because the starting checkpoint has already seen it. I
 took the 900 training pairs of LOL-v2-syn, removed 130 that matched a test image exactly or by perceptual hash, and
@@ -635,40 +616,43 @@ had 770 clean candidates. From those I fixed 100 images before any training run.
 The test sets were read once, after the decision rule was fixed: a confidence interval above zero, a strict majority
 of per-image wins, and a Holm-adjusted p below 0.05 across the six metrics. LOL-v2-real is context only, because 91 of
 its 100 test images also occur in LOL-v1 training.""")
-    rows = [["Split", "Role", "Images"],
-            ["LOL-v1 Train", "Fine-tuning", "485"],
-            ["LOL-v2-syn Train", "Validation source", "900"],
-            ["LOL-v2-syn Test", "Held out", "100"],
-            ["LOL-v1 Test", "Held out", "15"],
-            ["LOL-v2-real", "Context only", "100"]]
-    table(s, rows, M, 1.82, 6.6, [2.7, 2.7, 1.2], size=11.5, row_h=0.5, header=9.5)
-    tx(s, 8.0, 1.80, 4.55, 0.28, "AUDIT TRAIL", 10, ACCENT, True, spc=180)
-    flow = [("900", "LOL-v2-syn training pairs"),
-            ("130", "removed: exact or near-duplicate match to a test image"),
-            ("770", "clean candidates"),
-            ("100", "fixed validation set, chosen before training")]
-    y = 2.12
-    for i, (num, lab) in enumerate(flow):
-        tx(s, 8.0, y, 1.35, 0.55, num, 26, NAVY, True, DISPLAY, align=PP_ALIGN.RIGHT)
-        tx(s, 9.55, y + 0.05, 3.05, 0.62, lab, 10.5, INK, line=1.15)
-        if i < 3:
-            tx(s, 8.85, y + 0.48, 0.3, 0.3, "↓", 12, ACCENT, True, align=PP_ALIGN.CENTER)
-        y += 0.80
-    rule(s, M, 5.42, CW, RULE, 0.75)
-    tx(s, M, 5.54, CW, 0.28, "FROZEN DECISION RULE", 9.5, ACCENT, True, spc=180)
-    tx(s, M, 5.84, CW, 0.8,
-       "95% paired-bootstrap interval above zero   AND   a strict majority of per-image wins   AND   "
-       "Holm-adjusted p < 0.05 across the six pre-specified metrics.",
-       12.5, INK, line=1.25)
-    tx(s, M, 6.70, CW, 0.3,
-       "The two test sets were evaluated once, after the rule was fixed. LOL-v2-real is excluded from independent "
-       "claims: 91/100 of its test images occur in LOL-v1 training.", 9.5, MUTED, italic=True)
+    groups = [("FINE-TUNING DATA", "LOL-v1 train  ·  485 pairs",
+               "Same pairs, seed and schedule for all five runs."),
+              ("EXTERNAL VALIDATION", "900  →  130 removed  →  770 clean  →  100 fixed",
+               "130 matched a test image exactly or by perceptual hash. The 100 were chosen before any run."),
+              ("HELD-OUT TESTS", "LOL-v1  ·  15        LOL-v2-syn  ·  100",
+               "Read once, after the rule was frozen.")]
+    y = 1.80
+    for head, line, sub in groups:
+        tx(s, M, y, 6.7, 0.24, head, 9.5, ACCENT, True, spc=160)
+        tx(s, M, y + 0.26, 6.7, 0.34, line, 14, NAVY, True)
+        tx(s, M, y + 0.62, 6.7, 0.4, sub, 10.5, MUTED, line=1.15)
+        rule(s, M, y + 1.14, 6.7, RULE, 0.75)
+        y += 1.32
+    box = s.shapes.add_shape(1, Inches(8.0), Inches(1.80), Inches(4.58), Inches(3.62))
+    box.fill.solid(); box.fill.fore_color.rgb = BAND; box.line.color.rgb = RULE
+    box.line.width = Pt(0.75)
+    tx(s, 8.22, 1.94, 4.14, 0.24, "FROZEN DECISION RULE", 9.5, ACCENT, True, spc=160)
+    items = [("1", "95% paired-bootstrap interval above zero"),
+             ("2", "a strict majority of per-image wins"),
+             ("3", "Holm-adjusted p < 0.05, six metrics")]
+    yy = 2.32
+    for num, words in items:
+        tx(s, 8.22, yy, 0.3, 0.3, num, 12, ACCENT, True)
+        tx(s, 8.58, yy, 3.78, 0.8, words, 11.5, INK, line=1.2)
+        yy += 0.88
+    tx(s, 8.22, 4.92, 4.14, 0.3, "Written before the test sets were read.", 9.5, MUTED, italic=True)
+    tx(s, M, 5.95, CW, 0.5,
+       "LOL-v2-real is context only: 91/100 of its test images also occur in LOL-v1 training, so it is not independent "
+       "evidence here.", 10.5, MUTED, line=1.2)
+    takeaway(s, "The split and the rule were frozen before either test set was opened.", 6.34)
     s.notes_slide.notes_text_frame.text = (
         "Two decisions matter here. First, the validation set is external and audited: 130 of the 900 syn training "
         "pairs were removed because they matched a test image, exactly or perceptually. Second, the decision rule was "
         "written before the test sets were read.\n\n"
         "If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the LOL-v1 training set, so it "
-        "is not independent evidence for this study.").strip()
+        "is not independent evidence for this study.\n\n"
+        "The full statistical procedure is in backup B2.").strip()
 
     # ---------------------------------------------------------------- divider II
     divider("II", "Results",
@@ -1140,6 +1124,34 @@ SAY: These are the entries cited on the slides, in the report's numbering. The f
     tx(s, M, 6.75, CW, 0.3,
        "Full entries, including page ranges and DOIs, are in report/refs.bib and the built report.",
        9.5, MUTED, italic=True)
+
+    # ---------------------------------------------------------------- B5 literature
+    s = backup("Where this sits in the literature", "related work", """
+SAY: This is context, not a comparison. The transformer line is the direct starting point: SNR-Aware, LLFormer and
+Retinexformer. The last row matters for the novelty claim: structure-guided and SNR-guided losses already exist, so
+this project does not claim a new architecture or a new family of losses. It asks a narrower question about a
+target-edge-conditioned weight inside an unchanged pipeline.
+
+No number on this slide compares my results to these papers.""")
+    rows = [["Line of work", "Representative methods", "Relation to this study"],
+            ["Classical and Retinex priors", "HE, CLAHE [3], LIME [4]", "Baselines; illumination priors"],
+            ["Supervised CNNs", "Retinex-Net [11], KinD [12], MIRNet [14]", "Paired training, same data regime"],
+            ["Zero-shot methods", "Zero-DCE [15], SCI [16]", "No paired data; compared here"],
+            ["Transformer restoration", "SNR-Aware [5], LLFormer [6], Retinexformer [7]", "Direct starting point"],
+            ["Diffusion models", "GSAD [8], Diff-Retinex [9]", "Strong quality, high runtime"],
+            ["Structure-aware guidance", "SG-LLIE [24], LASGformer [25], FFTFormer [26], RemDiNet [28]",
+             "Closest to the loss idea; no direct comparison"]]
+    table(s, rows, M, 1.82, CW, [3.1, 4.9, 3.83], size=11, row_h=0.55, header=9.5)
+    tx(s, M, 5.72, CW, 0.9,
+       "Reference numbers are the report's IEEEtran numbers. The last row bounds the novelty claim: SNR- and "
+       "structure-guided objectives already exist, so this project tests a narrower question in an unchanged pipeline.",
+       11.5, MUTED, line=1.25)
+    s.notes_slide.notes_text_frame.text = (
+        "Read this as a map, not a scoreboard. The work starts from Retinexformer, which is a transformer in the "
+        "Retinex line.\n\n"
+        "The bottom row is the honest positioning. SG-LLIE, LASGformer, FFTFormer and RemDiNet already combine "
+        "structure or SNR guidance with enhancement, so I do not claim that idea as new. What is new here is the "
+        "controlled question and the evidence, not the architecture.").strip()
 
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "presentation_final_v3.pptx"

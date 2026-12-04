@@ -188,3 +188,32 @@ was checked against the margins (0.75in left, 12.58in right) and the footer band
 - **Slide 2.** No change needed: three equal blocks, one baseline rule, one closing line.
 
 No text or number changed in this pass.
+
+## Method section restructure (eight slides → seven)
+
+The background-and-method block was rebuilt so the talk spends its time on the loss study rather than on
+the literature and the architecture. Nothing about the experiment changed: same five runs, same numbers,
+same figures. The literature table moved to backup B5.
+
+| Now | Was | Change |
+|---|---|---|
+| 5 Retinex | 5 Retinex | Three-point equation row instead of bullets; one key-takeaway line |
+| 6 Retinexformer | 6 Retinexformer | Same published figure, now captioned "baseline network, unchanged"; three stages in large type |
+| 7 Contribution | 7 Related work + 8 Questions | Two slides merged into one capability → limitation → investigation table |
+| 8 SNR loss | 9 SNR | Unchanged maps; the residual-as-proxy limitation is now the takeaway |
+| 9 Training framework | 10 Extension | New `train_flow.png`: where the two signals enter the loss, and the inference path |
+| 10 A–E matrix | 11 A–E | Table kept; the ✓/– marks became ● / — so they cannot be read as a radical sign |
+| 11 Protocol | 12 Protocol | Same content, grouped as fine-tuning data / external validation / held-out tests |
+| B5 Literature | (main deck) | Moved to backup, unchanged in substance |
+
+Also in this pass:
+
+- **New figure** `presentation/assets/v3/train_flow.png`, drawn by `scripts/make_deck_v3_figures.py`. It shows
+  the input feeding the unchanged network and, separately, the SNR rank; the clean target feeding the Sobel
+  edge score and the reconstruction reference; both setting loss weights; and the inference path with no
+  target and no edge map. No layer, parameter or input is added.
+- **Key-takeaway cue** added to slides 5–11: a small label plus one sentence, so each method slide carries its
+  own speaking hint.
+- **Vertical rhythm** fixed on 7, 10 and 11, where the takeaway line sat 0.05 in above the footer. All three
+  now clear it by 0.22–0.27 in.
+- Speaker notes rewritten for every changed slide; `presentation/viva_prep_v3.md` regenerated from the PPTX.

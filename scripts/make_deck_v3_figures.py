@@ -289,6 +289,76 @@ def noise_strip():
     plt.close(fig)
 
 
+def train_flow():
+    """Training framework: where the two conditioning signals enter the loss.
+
+    Nothing here is a new architecture. The low-light input feeds the unchanged network and, separately, the
+    local SNR rank. The clean target feeds the Sobel edge score and the reconstruction reference. Both signals
+    set loss weights; the model itself is untouched.
+    """
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+
+    fig, ax = plt.subplots(figsize=(11.5, 4.05), dpi=300)
+    ax.set_xlim(0, 115); ax.set_ylim(0, 42); ax.axis("off")
+
+    def box(x0, y0, x1, y1, head, sub=None, fill="white", dashed=False, edge=NAVY, lw=1.1, size=9.6):
+        ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0,
+                                    boxstyle="round,pad=0,rounding_size=1.1",
+                                    linewidth=lw, edgecolor=edge, facecolor=fill,
+                                    linestyle=(0, (4, 2.5)) if dashed else "-"))
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        if sub:
+            ax.text(cx, cy + 1.05, head, ha="center", va="center", fontsize=size, color=INK)
+            ax.text(cx, cy - 1.45, sub, ha="center", va="center", fontsize=7.9, color=MUTED, style="italic")
+        else:
+            ax.text(cx, cy, head, ha="center", va="center", fontsize=size, color=INK)
+
+    def arrow(x0, y0, x1, y1):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=9,
+                                     lw=1.0, color=MUTED, shrinkA=0, shrinkB=0))
+
+    def elbow(pts):
+        for a, b in zip(pts[:-2], pts[1:-1]):
+            ax.plot([a[0], b[0]], [a[1], b[1]], color=MUTED, lw=1.0, solid_capstyle="butt")
+        arrow(*pts[-2], *pts[-1])
+
+    ax.text(1.5, 40.4, "TRAINING", fontsize=8, color=ACCENT, fontweight="bold")
+    ax.plot([1.5, 17.5], [39.2, 39.2], color=ACCENT, lw=1.4)
+
+    box(2, 32, 16, 38, "Low-light input", "I")
+    box(22, 32, 44, 38, "Retinexformer", "architecture unchanged", fill="#eef1f5")
+    box(50, 32, 64, 38, "Prediction", "Ŷ")
+    box(22, 20, 44, 26, "SNR rank", "r from the local residual")
+    box(50, 14, 64, 20, "Clean target", "Y · training only", dashed=True)
+    box(70, 14, 84, 20, "Sobel edge score", "e from Y")
+    box(86, 2, 114, 8, "Update the same parameters", "no new layers, no new inputs")
+
+    # loss box, left-aligned text so the incoming arrows never touch the words
+    ax.add_patch(FancyBboxPatch((92, 10), 22, 28, boxstyle="round,pad=0,rounding_size=1.1",
+                                linewidth=1.4, edgecolor=NAVY, facecolor="#f5f7fa"))
+    ax.text(94.6, 34.6, "Training objective", fontsize=9.6, color=NAVY, fontweight="bold")
+    ax.text(94.6, 30.2, r"$L=\sum_i w_i\,|\hat{Y}_i-Y_i|+\lambda\,|\nabla\hat{Y}-\nabla Y|$",
+            fontsize=9.6, color=INK)
+    ax.text(94.6, 26.2, r"$w=1+\alpha\,(1-r)(1-\beta\,e)$", fontsize=9.6, color=INK)
+    ax.text(94.6, 21.4, "α = 1.0   β = 0.5   λ = 0.1", fontsize=8.2, color=MUTED)
+    ax.text(94.6, 15.2, "Y enters only here,", fontsize=7.8, color=MUTED, style="italic")
+    ax.text(94.6, 12.4, "never at inference", fontsize=7.8, color=MUTED, style="italic")
+
+    arrow(16, 35, 22, 35)          # input -> network
+    arrow(44, 35, 50, 35)          # network -> prediction
+    arrow(64, 35, 92, 35)          # prediction -> loss
+    elbow([(9, 32), (9, 23), (22, 23)])   # input -> SNR rank
+    arrow(44, 23, 92, 23)          # rank -> loss
+    arrow(64, 17, 70, 17)          # target -> sobel
+    arrow(84, 17, 92, 17)          # sobel -> loss
+    elbow([(57, 14), (57, 11.6), (92, 11.6)])  # target -> loss
+    arrow(100, 10, 100, 8)         # loss -> update
+
+    fig.subplots_adjust(left=0.006, right=0.994, top=0.99, bottom=0.01)
+    fig.savefig(OUT / "train_flow.png", dpi=300, facecolor="white")
+    plt.close(fig)
+
+
 def qualitative():
     cases = [("22", "largest gain", "+0.0515 dB"),
              ("55", "median", "+0.0008 dB"),
@@ -323,6 +393,7 @@ def qualitative():
 
 if __name__ == "__main__":
     noise_strip()
+    train_flow()
     OUT.mkdir(parents=True, exist_ok=True)
     retinex(); eq_snr(); eq_ext(); snr_flow(); ext_flow(); psnr_pairs()
     detection(); speed(); qualitative()

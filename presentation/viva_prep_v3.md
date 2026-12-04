@@ -47,78 +47,84 @@ what is held fixed, what is varied, and what was fixed before the test sets were
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 5 — The Retinex model, and where noise enters
+## Slide 5 — Retinex: separating illumination and reflectance
 
-Retinex is the model behind Retinexformer. Two things to take away: the decomposition is a model, not a physical measurement, and the inverse problem is ill-conditioned in dark regions.
+Retinex is the model behind the baseline. Three symbols: the observed image I, the reflectance R we want, and the illumination L.
 
-If asked about the illumination map shown: it is a Gaussian-smoothed max-RGB estimate that I computed to illustrate the equation. It is labelled as such and is not used anywhere in the experiments.
+The illustration is a textbook decomposition of a real test frame, not the network's internal maps. The point to carry forward is the division: if the estimated illumination is small, dividing by it amplifies whatever noise is already in the observed image.
+
+If asked about the illumination map: it is a Gaussian-smoothed max-RGB estimate I computed to illustrate the equation. It is labelled as such and is not used anywhere in the experiments.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 6 — Retinexformer: three stages, one corruption model
+## Slide 6 — Retinexformer: the baseline network, unchanged
 
 Stage one estimates illumination, stage two produces the first bright image, stage three restores it with an illumination-guided transformer. Channel-wise attention keeps the cost linear in the number of pixels.
 
-The sentence to remember is the last one on the right: the model is illumination-aware, not noise-aware. The loss study adds noise information explicitly.
+I did not redesign this network and I do not present a new architecture. Everything in the second half of the talk changes the loss and keeps these weights and layers.
+
+The sentence to remember is the takeaway: the model is illumination-aware, not noise-aware. The loss study adds noise information explicitly.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 7 — Where this sits in the literature
+## Slide 7 — What did we want to investigate beyond the baseline?
 
-Read this as a map, not a scoreboard. The work starts from Retinexformer, which is a transformer in the Retinex line.
+This slide replaces the literature table in the main talk. The table is in the backup; what matters live is the gap.
 
-The bottom row is the honest positioning. SG-LLIE, LASGformer, FFTFormer and RemDiNet already combine structure or SNR guidance with enhancement, so I do not claim that idea as new. What is new here is the controlled question and the evidence, not the architecture.
+Three capabilities, three limits, three things I actually test. Illumination guidance does not use a local SNR term. The SNR residual also fires on edges. Pixel loss ignores gradients.
 
-----------------------------------------------------------------------------------------------------
-
-## Slide 8 — Research questions, and what I implemented
-
-This slide is the boundary between what the project asks and what I personally built. The questions are on the left; the implementation is on the right.
-
-The wording matters. I did not invent a new architecture. I implemented two loss variants inside the existing model, and I built the protocol that makes the comparison interpretable.
+I do not claim that SNR- or structure-guided losses are new. SG-LLIE, LASGformer, FFTFormer and RemDiNet already combine those ideas with enhancement. What is new here is the controlled question and the evidence.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 9 — The SNR loss reweights dark, noisy pixels
+## Slide 8 — The SNR loss reweights dark, noisy pixels
 
 The mechanism is simple: in a dark frame the residual is large relative to the local mean, so the SNR is low, so the weight is high. The rank normalisation is what makes the map usable across images of different brightness.
 
-Be precise about the residual: it is a proxy. It fires on texture as well as on noise. That limitation is one reason the extension also uses an edge map.
+Be precise about the residual: it is a proxy. It fires on texture as well as on noise. That limitation is the takeaway, and it is the reason the extension also uses an edge map.
+
+The small footnote is a separate fifteen-image experiment from earlier in the project. It is not part of the A-E result and it did not generalise.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 10 — Extension: target-edge-conditioned SNR weighting
+## Slide 9 — Training framework: what actually changed
 
-Two changes, one idea: the loss should not push hardest at pixels where the target already tells us there is a real edge, and it should compare gradients directly.
+Read it as two loops that meet at the loss. The forward path is untouched: input, network, prediction. The conditioning path uses the input for the SNR rank and the target for the Sobel edge score.
 
-The training-only boundary is the question the panel will ask. The target edge is a supervisory signal used to set loss weights. At inference the model sees only the low-light input; there is no target dependency in the inference graph.
+The weights combine both, and the loss is the weighted reconstruction plus the gradient term. Only the parameters of the existing network are updated.
+
+The bottom strip is the boundary the panel will ask about: at inference the model sees only the low-light input. The clean target is a supervisory signal used to set loss weights during training, exactly like the reconstruction target itself.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 11 — Five matched objectives, one varied factor at a time
+## Slide 10 — Five matched objectives, one varied factor at a time
 
 A to E is a two-by-two design plus a control. B is the SNR factor. C adds the gradient to B. D adds edge conditioning to B. E is both.
 
 Why these coefficients: they were chosen in a small pilot and then frozen. I do not claim they are optimal, and I did not retune them after seeing the test results.
 
+The bottom line is the budget check, not a second experiment.
+
 ----------------------------------------------------------------------------------------------------
 
-## Slide 12 — Validation design and the overlap audit
+## Slide 11 — Data protocol: audited validation, untouched test sets
 
 Two decisions matter here. First, the validation set is external and audited: 130 of the 900 syn training pairs were removed because they matched a test image, exactly or perceptually. Second, the decision rule was written before the test sets were read.
 
 If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the LOL-v1 training set, so it is not independent evidence for this study.
 
+The full statistical procedure is in backup B2.
+
 ----------------------------------------------------------------------------------------------------
 
-## Slide 13 — Results
+## Slide 12 — Results
 
 SAY: The results are ordered by evidential strength. Reproduction first, because everything else depends on the "
 pipeline being correct. Then the pre-registered primary endpoint, then the secondary metrics, and the detector last.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 14 — Reproduction, and where the baselines stand
+## Slide 13 — Reproduction, and where the baselines stand
 
 Reproduction is the first result because it licenses everything after it. The gap to the paper is 0.01 dB on both sets, which is within normal evaluation noise.
 
@@ -126,7 +132,7 @@ The from-scratch run is in the footnote deliberately. It is much lower than the 
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 15 — Qualitative output on three fixed cases
+## Slide 14 — Qualitative output on three fixed cases
 
 The selection is transparent: largest gain, median, largest loss by paired PSNR. That avoids the usual criticism that examples were chosen to flatter the method.
 
@@ -134,7 +140,7 @@ If pushed: E and A look almost identical, and they should, because the average d
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 16 — The pre-registered PSNR rule was not met
+## Slide 15 — The pre-registered PSNR rule was not met
 
 This is the slide to slow down on. The rule had three conditions: interval above zero, majority of image wins, Holm p below 0.05. LOL-v2-syn meets the first and fails the other two. LOL-v1 fails all three.
 
@@ -142,7 +148,7 @@ Why the majority condition: a positive mean can come from a few images with larg
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 17 — All six pre-specified metrics, both test sets
+## Slide 16 — All six pre-specified metrics, both test sets
 
 Wins are direction-aware: for LPIPS and Sobel error a win means E is lower, not higher. The audit file's raw positive-difference count is inverted for those two metrics; this table uses the per-image CSVs.
 
@@ -152,7 +158,7 @@ Dark-region PSNR is a good example of why the rule needs the correction: the int
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 18 — What changed: one diagnostic gain, one regression
+## Slide 17 — What changed: one diagnostic gain, one regression
 
 Three outcomes, deliberately kept separate. The regression is the one with the strongest statistics: dark SSIM on LOL-v2-syn.
 
@@ -160,7 +166,7 @@ The Sobel gain is real but narrow. It is a gradient-magnitude diagnostic, and th
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 19 — The budget does not change the loss result; fine-tuning does
+## Slide 18 — The budget does not change the loss result; fine-tuning does
 
 Two separate questions. Does the budget explain the null? No: at 20k, E and A are within 0.005 dB.
 
@@ -168,7 +174,7 @@ Then why do the two datasets behave so differently? Because plain fine-tuning it
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 20 — Enhancement did not help the tested detector
+## Slide 19 — Enhancement did not help the tested detector
 
 The setup is deliberately strict: the detector is not adapted to enhanced images, and the labels are identical because enhancement does not move objects.
 
@@ -178,7 +184,7 @@ If asked whether a detector fine-tuned on enhanced images would behave different
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 21 — Runtime, and a separate inference-only gain
+## Slide 20 — Runtime, and a separate inference-only gain
 
 Two independent facts on one slide, kept apart on purpose. The runtime comparison is about cost. The self-ensemble is about what the released checkpoint can do with more inference compute.
 
@@ -186,7 +192,7 @@ Self-ensemble is not a contribution of the loss study, and I would not present i
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 22 — How far the evidence goes
+## Slide 21 — How far the evidence goes
 
 This is the slide I would use to answer 'what are the limitations' without a list of apologies. Each row is a specific threat and the specific design decision that addresses it.
 
@@ -194,7 +200,7 @@ The two that remain open are the single seed and the single detector. I state bo
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 23 — Conclusion
+## Slide 22 — Conclusion
 
 Closing. Three statements I am willing to defend: the baseline reproduces; the loss change does not give a reliable overall gain, though it moves one diagnostic; and enhancement did not help the detector I tested.
 
@@ -232,6 +238,14 @@ COCO classes are ignored. Because enhancement does not move objects, the labels 
 ## Slide B4 — Selected references
 
 SAY: These are the entries cited on the slides, in the report's numbering. The full bibliography is in the report.
+
+----------------------------------------------------------------------------------------------------
+
+## Slide B5 — Where this sits in the literature
+
+Read this as a map, not a scoreboard. The work starts from Retinexformer, which is a transformer in the Retinex line.
+
+The bottom row is the honest positioning. SG-LLIE, LASGformer, FFTFormer and RemDiNet already combine structure or SNR guidance with enhancement, so I do not claim that idea as new. What is new here is the controlled question and the evidence, not the architecture.
 
 ----------------------------------------------------------------------------------------------------
 
