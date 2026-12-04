@@ -340,12 +340,9 @@ That is why every claim in this project is a paired, per-image comparison agains
     picture(s, OUT / "assets" / "before_after.png", M, 1.82, 7.55, 2.55)
     tx(s, M, 4.42, 7.55, 0.3, "LOL-v1 test frame 79: input (left) and released Retinexformer output (right)", 9.5, MUTED, italic=True)
     tx(s, 8.65, 1.82, 3.95, 0.28, "Three things happen at once", 11, ACCENT, True, spc=120)
-    rows = [("Signal.", "A dim scene puts few photons on each pixel, so random sensor noise is a large share "
-                        "of the recorded value."),
-            ("Noise.", "That noise is already in the file. A gain multiplies it with the light, so it cannot be "
-                       "recovered later."),
-            ("Structure.", "The model also moves edges, texture and colour, which is what SSIM, LPIPS and a "
-                           "detector react to.")]
+    rows = [("Signal.", "In the dark, few photons reach each pixel, so noise is a large share of the value."),
+            ("Noise.", "It is already in the file. A gain scales it with the light; it cannot remove it."),
+            ("Structure.", "The model moves edges and colour too, and that is what SSIM and LPIPS score.")]
     y = 2.22
     for head, body in rows:
         tf = _frame(s, 8.65, y, 3.95, 1.1)
@@ -387,11 +384,9 @@ This is why the project works on the loss rather than on a global brightness cur
     tx(s, M, 4.12, CW, 0.3,
        "Our crop from LOL-v1 test frame 79. All four panels use the same display range.",
        9.5, MUTED, italic=True, align=PP_ALIGN.CENTER)
-    cols = [("Grain", "The boosted wall is grainy. Zero-DCE is smoother, but the surface is still mottled; "
-                      "the ground truth is flat."),
-            ("Colour", "The green cast of the input survives the gain. One multiplier cannot take it out."),
-            ("Detail", "Contrast is scaled, not rebuilt. The gain has no notion of which edges are real and "
-                       "which are noise.")]
+    cols = [("Grain", "The wall is grainy after the gain. Zero-DCE is smoother but still mottled."),
+            ("Colour", "The green cast survives the gain; one multiplier cannot remove it."),
+            ("Detail", "Contrast is scaled, not rebuilt: the gain cannot tell an edge from noise.")]
     for i, (head, body) in enumerate(cols):
         x = M + i * (CW / 3)
         tx(s, x, 4.78, CW / 3 - 0.35, 0.3, head, 12, NAVY, True)
