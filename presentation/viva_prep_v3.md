@@ -69,7 +69,7 @@ The sentence to remember is the takeaway: the model is illumination-aware, not n
 
 ## Slide 7 — What did we want to investigate beyond the baseline?
 
-This slide replaces the literature table in the main talk. The table is in the backup; what matters live is the gap.
+This slide replaces the literature table. What matters live is the gap, not the taxonomy.
 
 Three capabilities, three limits, three things I actually test. Illumination guidance does not use a local SNR term. The SNR residual also fires on edges. Pixel loss ignores gradients.
 
@@ -113,7 +113,7 @@ Two decisions matter here. First, the validation set is external and audited: 13
 
 If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the LOL-v1 training set, so it is not independent evidence for this study.
 
-The full statistical procedure is in backup B2.
+If asked how the interval is computed: percentile bootstrap over the per-image differences, 10,000 resamples, fixed seed; Holm correction across the six metrics within each dataset.
 
 ----------------------------------------------------------------------------------------------------
 
@@ -124,7 +124,7 @@ pipeline being correct. Then the pre-registered primary endpoint, then the secon
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 13 — Reproduction, and where the baselines stand
+## Slide 13 — Reproduction, and where the other methods stand
 
 Reproduction is the first result because it licenses everything after it. The gap to the paper is 0.01 dB on both sets, which is within normal evaluation noise.
 
@@ -166,7 +166,7 @@ The Sobel gain is real but narrow. It is a gradient-magnitude diagnostic, and th
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 18 — The budget does not change the loss result; fine-tuning does
+## Slide 18 — Longer training did not establish a loss advantage
 
 Two separate questions. Does the budget explain the null? No: at 20k, E and A are within 0.005 dB.
 
@@ -174,7 +174,7 @@ Then why do the two datasets behave so differently? Because plain fine-tuning it
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 19 — Enhancement did not help the tested detector
+## Slide 19 — Enhanced images did not help the tested frozen detector
 
 The setup is deliberately strict: the detector is not adapted to enhanced images, and the labels are identical because enhancement does not move objects.
 
@@ -192,7 +192,7 @@ Self-ensemble is not a contribution of the loss study, and I would not present i
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 21 — How far the evidence goes
+## Slide 21 — Limitations and the scope of the conclusions
 
 This is the slide I would use to answer 'what are the limitations' without a list of apologies. Each row is a specific threat and the specific design decision that addresses it.
 
@@ -208,44 +208,11 @@ The contribution is the controlled account, including the negative results. Than
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide B1 — Exact settings and shared manifests
-
-SAY: These are the settings from the final run manifests. All five runs share the initialisation hash and the sampling
-schedule hash, so the only difference between them is the loss. The 20k pair shares the initialisation but has its own
-schedule because it runs twice as long.
-
-----------------------------------------------------------------------------------------------------
-
-## Slide B2 — The decision rule, step by step
-
-SAY: Pairing is by exact filename, so the two methods are compared on the same image. The interval is a percentile
-bootstrap over the per-image differences, with ten thousand resamples and a fixed seed. Wins are counted per image, and
-Holm is applied across the six metrics within each dataset.
-
-A positive mean is not enough on its own. The interval has to exclude zero, the method has to win a majority of
-images, and the adjusted p has to be below 0.05.
-
-----------------------------------------------------------------------------------------------------
-
-## Slide B3 — Detector scope and label mapping
-
-SAY: The detector is a COCO-pretrained YOLOv8m with frozen weights. ExDark's twelve classes are mapped to the COCO
-categories the detector can predict, for example People to person and Motorbike to motorcycle. Predictions in the other
-COCO classes are ignored. Because enhancement does not move objects, the labels are identical for every input.
-
-----------------------------------------------------------------------------------------------------
-
-## Slide B4 — Selected references
+## Slide B1 — Selected references
 
 SAY: These are the entries cited on the slides, in the report's numbering. The full bibliography is in the report.
 
-----------------------------------------------------------------------------------------------------
-
-## Slide B5 — Where this sits in the literature
-
-Read this as a map, not a scoreboard. The work starts from Retinexformer, which is a transformer in the Retinex line.
-
-The bottom row is the honest positioning. SG-LLIE, LASGformer, FFTFormer and RemDiNet already combine structure or SNR guidance with enhancement, so I do not claim that idea as new. What is new here is the controlled question and the evidence, not the architecture.
+This is the last slide, and the place to close: thank the panel and invite questions.
 
 ----------------------------------------------------------------------------------------------------
 

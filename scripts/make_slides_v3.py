@@ -508,11 +508,10 @@ Those three gaps are what the experiment tests. The architecture stays fixed; th
        15, NAVY, line=1.2)
     tx(s, M, 5.95, CW, 0.3,
        "SNR- and structure-guided objectives already exist (SG-LLIE, LASGformer, FFTFormer, RemDiNet): the "
-       "contribution is the controlled test, not the idea. Full comparison in backup B5.", 10.5, MUTED)
+       "contribution is the controlled test, not the idea.", 10.5, MUTED)
     takeaway(s, "Same architecture, two weightings and one extra term: the experiment is about the loss.", 6.34)
     s.notes_slide.notes_text_frame.text = (
-        "This slide replaces the literature table in the main talk. The table is in the backup; what matters live is "
-        "the gap.\n\n"
+        "This slide replaces the literature table. What matters live is the gap, not the taxonomy.\n\n"
         "Three capabilities, three limits, three things I actually test. Illumination guidance does not use a local "
         "SNR term. The SNR residual also fires on edges. Pixel loss ignores gradients.\n\n"
         "I do not claim that SNR- or structure-guided losses are new. SG-LLIE, LASGformer, FFTFormer and RemDiNet "
@@ -652,7 +651,8 @@ its 100 test images also occur in LOL-v1 training.""")
         "written before the test sets were read.\n\n"
         "If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the LOL-v1 training set, so it "
         "is not independent evidence for this study.\n\n"
-        "The full statistical procedure is in backup B2.").strip()
+        "If asked how the interval is computed: percentile bootstrap over the per-image differences, 10,000 "
+        "resamples, fixed seed; Holm correction across the six metrics within each dataset.").strip()
 
     # ---------------------------------------------------------------- divider II
     divider("II", "Results",
@@ -662,10 +662,11 @@ SAY: The results are ordered by evidential strength. Reproduction first, because
 pipeline being correct. Then the pre-registered primary endpoint, then the secondary metrics, and the detector last.""")
 
     # ---------------------------------------------------------------- 14 baselines
-    s = slide("Reproduction, and where the baselines stand",
+    s = slide("Reproduction, and where the other methods stand",
               "Results", """
 SAY: The released checkpoint reproduces the paper: 25.15 against 25.16 dB on LOL-v1, and 25.67 against 25.67 on
-LOL-v2-syn. That is the trust anchor. The rest of the table is the baseline range under the same script.
+LOL-v2-syn. That is the trust anchor. The rest of the table is the range the other methods reach under the same
+script, not a retraining comparison.
 
 One row needs a note. Retinexformer trained from scratch under the official recipe reaches about 23 dB. That is a
 separate experiment, not the baseline, and it is one reason the released checkpoint is used everywhere else.""")
@@ -679,12 +680,14 @@ separate experiment, not the baseline, and it is one reason the released checkpo
             ["Zero-DCE [15]", v("Zero-DCE", "LOLv1", "psnr"), v("Zero-DCE", "LOLv2-syn", "psnr"), ""],
             ["Input, no enhancement", v("Input", "LOLv1", "psnr"), v("Input", "LOLv2-syn", "psnr"), "Lower bound"]]
     table(s, rows, M, 1.82, CW, [4.35, 2.35, 2.6, 2.53], size=11.5, row_h=0.43, header=9.5, bold_rows=(1,))
-    tx(s, M, 5.62, 5.8, 0.95,
+    tx(s, M, 5.52, 5.8, 0.24, "PAPER MATCH", 9.5, ACCENT, True, spc=160)
+    tx(s, M, 5.80, 5.8, 0.9,
        "Released checkpoint vs paper: 25.15 / 25.16 dB on LOL-v1 and 25.67 / 25.67 dB on LOL-v2-syn, "
        "both within 0.01 dB.", 11, INK, line=1.25)
-    tx(s, 6.6, 5.62, 5.85, 1.2,
-       "Different checkpoints on different rows: the official model is trained per dataset. The fine-tuning study "
-       "starts from the LOL-v1 checkpoint, which scores 16.19 dB on LOL-v2-syn.", 10, MUTED, line=1.2)
+    tx(s, 6.6, 5.52, 5.85, 0.24, "CHECKPOINT NOTE", 9.5, ACCENT, True, spc=160)
+    tx(s, 6.6, 5.80, 5.85, 1.1,
+       "The official model is trained per dataset, so these rows are different checkpoints. This study's fine-tuning "
+       "starts from the LOL-v1 checkpoint, which scores 16.19 dB on LOL-v2-syn.", 11, INK, line=1.25)
     tx(s, M, 6.78, CW, 0.3,
        "Retinexformer retrained from scratch under the official recipe: 23.10 dB on LOL-v1 (separate experiment, not a baseline).",
        9.5, MUTED, italic=True)
@@ -828,8 +831,8 @@ does not pass, so I call it not established rather than a loss.""")
     tx(s, M, 5.50, CW, 0.85,
        "† The Sobel diagnostic measures gradient-magnitude agreement with the target. It is closely related to the "
        "gradient term in E, so it cannot establish perceptual quality on its own.", 10.5, MUTED, line=1.25)
-    tx(s, M, 6.45, CW, 0.5,
-       "Read together: the objective buys edge agreement and pays for it in dark-region structure.",
+    tx(s, M, 6.38, CW, 0.6,
+       "Read together: the two significant findings sit on different datasets and point in opposite directions.",
        13, NAVY, italic=True)
     s.notes_slide.notes_text_frame.text = (
         "Three outcomes, deliberately kept separate. The regression is the one with the strongest statistics: dark SSIM "
@@ -844,7 +847,7 @@ does not pass, so I call it not established rather than a loss.""")
     se = float(RES[("FT-A control (L1)", "LOLv1")]["psnr"])
     pa = float(RES[("Retinexformer (LOL-v1 weights)", "LOLv2-syn")]["psnr"])
     pv = float(RES[("Retinexformer", "LOLv1")]["psnr"])
-    s = slide("The budget does not change the loss result; fine-tuning does",
+    s = slide("Longer training did not establish a loss advantage",
               "Results", """
 SAY: Two checks that put the loss effect in perspective.
 
@@ -870,11 +873,11 @@ and one schedule, not a general domain-adaptation result.""")
     tx(s, 6.55, 3.86, 6.0, 0.5, "A single-seed shift in opposite directions on the two evaluation sets.", 10, MUTED)
     rule(s, M, 4.58, CW, RULE, 0.75)
     tx(s, M, 4.74, CW, 0.6,
-       "The loss moves PSNR by less than 0.02 dB. The fine-tuning recipe moves it by 0.42 dB and −0.84 dB, "
-       "in opposite directions.", 14, NAVY, line=1.2)
-    tx(s, M, 5.40, CW, 0.95,
-       "That contrast is the main empirical finding of the loss study: the optimisation budget and the fine-tuning "
-       "recipe dominate the difference between the two objectives.", 12, INK, line=1.3)
+       "The loss moves PSNR by less than 0.02 dB at either budget. The fine-tuning recipe moves it by 0.42 dB "
+       "and −0.84 dB, in opposite directions.", 14, NAVY, line=1.2)
+    tx(s, M, 5.95, CW, 0.95,
+       "So the gap between the two objectives is smaller than the effect of the recipe they share, and that effect "
+       "depends on which test set you look at.", 12, INK, line=1.3)
     tx(s, M, 6.70, CW, 0.3,
        "One seed, one initial checkpoint and one schedule. No universal domain-adaptation claim.",
        9.5, MUTED, italic=True)
@@ -885,7 +888,7 @@ and one schedule, not a general domain-adaptation result.""")
         "claim a general explanation.").strip()
 
     # ---------------------------------------------------------------- 20 detection
-    s = slide("Enhancement did not help the tested detector",
+    s = slide("Enhanced images did not help the tested frozen detector",
               "Results", """
 SAY: The detector is a COCO-pretrained YOLOv8m with frozen weights. No retraining, no adaptation. ExDark labels are
 mapped to the COCO classes the detector knows, and the same boxes are used for raw and enhanced inputs because
@@ -956,7 +959,7 @@ the loss study, and I keep it separate for that reason.""")
         "reference point: a training-free 0.16 dB is larger than anything the loss change produced.").strip()
 
     # ---------------------------------------------------------------- 22 validity
-    s = slide("How far the evidence goes",
+    s = slide("Limitations and the scope of the conclusions",
               "Discussion", """
 SAY: Four kinds of validity, because each one limits a different claim.
 
@@ -1025,8 +1028,8 @@ The value is the controlled account of where these measures agree and where they
         rule(s, M, y + 1.02, CW, RULE, 0.75)
         y += 1.22
     tx(s, M, 5.85, CW, 1.0,
-       "What this project contributes is a controlled, reproducible account of where enhancement,\n"
-       "structural diagnostics and downstream performance agree, and where they do not.",
+       "Enhancement has to be judged beyond brightness and pixel error: on structural fidelity,\n"
+       "and on what a downstream model does with the image.",
        17, NAVY, False, DISPLAY, italic=True, line=1.3)
     s.notes_slide.notes_text_frame.text = (
         "Closing. Three statements I am willing to defend: the baseline reproduces; the loss change does not give a "
@@ -1034,62 +1037,11 @@ The value is the controlled account of where these measures agree and where they
         "The contribution is the controlled account, including the negative results. Thank you. I am happy to take "
         "questions on the protocol, the statistics or the detector setup.").strip()
 
-    # ---------------------------------------------------------------- B1 settings
-    s = backup("Exact settings and shared manifests", "A–E configuration", """
-SAY: These are the settings from the final run manifests. All five runs share the initialisation hash and the sampling
-schedule hash, so the only difference between them is the loss. The 20k pair shares the initialisation but has its own
-schedule because it runs twice as long.""")
-    rows = [["Item", "Value"],
-            ["Initial checkpoint", "Official LOL_v1.pth, SHA256 " + MAN["checkpoint_sha256"][:12] + "…"],
-            ["A–E schedule", "SHA256 " + MAN["schedule_sha256"][:12] + "… (identical for all five runs)"],
-            ["Data", "485 LOL-v1 training pairs; seed 42; batch 8; 128×128 crops"],
-            ["Optimiser", "Adam; learning rate 2e−5; cosine decay"],
-            ["Iterations", "10,000 (durability check: 20,000)"],
-            ["Coefficients", "α = 1.0; β = 0 or 0.5; λ_grad = 0 or 0.1"],
-            ["External validation", "100 audited LOL-v2-syn training pairs"]]
-    table(s, rows, M, 1.85, CW, [3.4, 8.43], size=11.5, row_h=0.55, header=9.5)
-    tx(s, M, 6.55, CW, 0.35,
-       "Full manifest files are in results/edge_snr/manifests/.", 9.5, MUTED, italic=True)
-
-    # ---------------------------------------------------------------- B2 statistics
-    s = backup("The decision rule, step by step", "statistical procedure", """
-SAY: Pairing is by exact filename, so the two methods are compared on the same image. The interval is a percentile
-bootstrap over the per-image differences, with ten thousand resamples and a fixed seed. Wins are counted per image, and
-Holm is applied across the six metrics within each dataset.
-
-A positive mean is not enough on its own. The interval has to exclude zero, the method has to win a majority of
-images, and the adjusted p has to be below 0.05.""")
-    rows = [["Step", "Definition"],
-            ["Pairing", "Exact image filename join between the A and E per-image CSVs"],
-            ["Difference", "d_i = E_i − A_i for every image i"],
-            ["Interval", "Percentile bootstrap of mean(d), 10,000 resamples, seed 42"],
-            ["Win count", "Strict majority of images with d_i > 0"],
-            ["Multiplicity", "Holm correction across the six metrics within a dataset"],
-            ["Decision", "Interval > 0 AND majority AND Holm p < 0.05; otherwise not established"]]
-    table(s, rows, M, 1.85, CW, [3.1, 8.73], size=11.5, row_h=0.6, header=9.5)
-    tx(s, M, 6.45, CW, 0.35,
-       "LOL-v2-syn: +0.0165 dB, 46/100 wins, Holm 0.086. LOL-v1: +0.0055 dB, 9/15 wins, Holm 0.49.",
-       10.5, MUTED, italic=True)
-
-    # ---------------------------------------------------------------- B3 detector
-    s = backup("Detector scope and label mapping", "detection setup", """
-SAY: The detector is a COCO-pretrained YOLOv8m with frozen weights. ExDark's twelve classes are mapped to the COCO
-categories the detector can predict, for example People to person and Motorbike to motorcycle. Predictions in the other
-COCO classes are ignored. Because enhancement does not move objects, the labels are identical for every input.""")
-    rows = [["Aspect", "This project"],
-            ["Detector", "COCO-pretrained YOLOv8m [30], frozen weights"],
-            ["Dataset", "ExDark [2], 100 images per class × 12 classes = 1,200"],
-            ["Mapping", "ExDark classes to supported COCO categories; other predictions ignored"],
-            ["Adaptation", "None; no detector retraining on enhanced images"],
-            ["Scope", "This detector, these labels and this zero-shot protocol"]]
-    table(s, rows, M, 1.85, CW, [3.1, 8.73], size=11.5, row_h=0.65, header=9.5)
-    tx(s, M, 6.35, CW, 0.5,
-       "A detector fine-tuned on enhanced images is a different experiment and was not run here.",
-       10.5, MUTED, italic=True)
-
-    # ---------------------------------------------------------------- B4 references
+    # ---------------------------------------------------------------- B1 references
     s = backup("Selected references", "bibliography", """
-SAY: These are the entries cited on the slides, in the report's numbering. The full bibliography is in the report.""")
+SAY: These are the entries cited on the slides, in the report's numbering. The full bibliography is in the report.
+
+This is the last slide, and the place to close: thank the panel and invite questions.""")
     refs_l = [
         "[2]  Y. P. Loh, C. S. Chan. Getting to know low-light images with the Exclusively Dark dataset. CVIU, 2019.",
         "[5]  X. Xu, R. Wang, C.-W. Fu, J. Jia. SNR-aware low-light image enhancement. CVPR, 2022.",
@@ -1114,44 +1066,17 @@ SAY: These are the entries cited on the slides, in the report's numbering. The f
         "[30]  G. Jocher, J. Qiu, A. Chaurasia. Ultralytics YOLO, version 8.0.0, 2023.",
     ]
     for x, items in ((M, refs_l), (6.95, refs_r)):
-        tf = _frame(s, x, 1.85, 5.55, 4.9)
+        tf = _frame(s, x, 1.85, 5.55, 4.55)
         for i, ref in enumerate(items):
             p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             p.space_after = Pt(12)
             p.line_spacing = 1.12
             r = p.add_run(); r.text = ref
             _style(r, 9.2, INK, False, BODY)
-    tx(s, M, 6.75, CW, 0.3,
+    tx(s, M, 6.30, CW, 0.4, "Thank you.  Questions welcome.", 20, NAVY, True, DISPLAY)
+    tx(s, M, 6.78, CW, 0.3,
        "Full entries, including page ranges and DOIs, are in report/refs.bib and the built report.",
        9.5, MUTED, italic=True)
-
-    # ---------------------------------------------------------------- B5 literature
-    s = backup("Where this sits in the literature", "related work", """
-SAY: This is context, not a comparison. The transformer line is the direct starting point: SNR-Aware, LLFormer and
-Retinexformer. The last row matters for the novelty claim: structure-guided and SNR-guided losses already exist, so
-this project does not claim a new architecture or a new family of losses. It asks a narrower question about a
-target-edge-conditioned weight inside an unchanged pipeline.
-
-No number on this slide compares my results to these papers.""")
-    rows = [["Line of work", "Representative methods", "Relation to this study"],
-            ["Classical and Retinex priors", "HE, CLAHE [3], LIME [4]", "Baselines; illumination priors"],
-            ["Supervised CNNs", "Retinex-Net [11], KinD [12], MIRNet [14]", "Paired training, same data regime"],
-            ["Zero-shot methods", "Zero-DCE [15], SCI [16]", "No paired data; compared here"],
-            ["Transformer restoration", "SNR-Aware [5], LLFormer [6], Retinexformer [7]", "Direct starting point"],
-            ["Diffusion models", "GSAD [8], Diff-Retinex [9]", "Strong quality, high runtime"],
-            ["Structure-aware guidance", "SG-LLIE [24], LASGformer [25], FFTFormer [26], RemDiNet [28]",
-             "Closest to the loss idea; no direct comparison"]]
-    table(s, rows, M, 1.82, CW, [3.1, 4.9, 3.83], size=11, row_h=0.55, header=9.5)
-    tx(s, M, 5.72, CW, 0.9,
-       "Reference numbers are the report's IEEEtran numbers. The last row bounds the novelty claim: SNR- and "
-       "structure-guided objectives already exist, so this project tests a narrower question in an unchanged pipeline.",
-       11.5, MUTED, line=1.25)
-    s.notes_slide.notes_text_frame.text = (
-        "Read this as a map, not a scoreboard. The work starts from Retinexformer, which is a transformer in the "
-        "Retinex line.\n\n"
-        "The bottom row is the honest positioning. SG-LLIE, LASGformer, FFTFormer and RemDiNet already combine "
-        "structure or SNR guidance with enhancement, so I do not claim that idea as new. What is new here is the "
-        "controlled question and the evidence, not the architecture.").strip()
 
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "presentation_final_v3.pptx"

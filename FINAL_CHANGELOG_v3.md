@@ -217,3 +217,28 @@ Also in this pass:
 - **Vertical rhythm** fixed on 7, 10 and 11, where the takeaway line sat 0.05 in above the footer. All three
   now clear it by 0.22–0.27 in.
 - Speaker notes rewritten for every changed slide; `presentation/viva_prep_v3.md` regenerated from the PPTX.
+
+## Backup slides trimmed to references, and results copy tightened
+
+The deck is 23 slides: 22 main plus one reference slide.
+
+- **Backups removed:** the settings/manifests slide, the decision-rule slide, the detector-scope slide and the
+  literature table. Their content stays in the report and in the speaker notes; nothing on the main slides
+  depended on them except two pointers, which are gone (slide 7 no longer says "full comparison in backup B5",
+  slide 11's notes now give the bootstrap details directly).
+- **References kept** and moved to the last position, badge B1, with the closing line
+  "Thank you.  Questions welcome." — the only visible thank-you in the deck.
+
+Results copy, from the slide-by-slide review:
+
+| Slide | Change |
+|---|---|
+| 13 | Title is "Reproduction, and where the other methods stand" — "baselines" was ambiguous with the Retinexformer baseline. The two notes now have labels (PAPER MATCH / CHECKPOINT NOTE) and the checkpoint note is body text, not grey small print |
+| 17 | The closing line no longer implies a same-dataset trade-off: "the two significant findings sit on different datasets and point in opposite directions" |
+| 18 | Title is "Longer training did not establish a loss advantage"; the paragraph below no longer credits the budget with an effect it does not have |
+| 19 | Title scopes the claim: "Enhanced images did not help the tested frozen detector" |
+| 21 | Title is "Limitations and the scope of the conclusions" |
+| 22 | Closing claim is direct: enhancement has to be judged beyond brightness and pixel error |
+
+Win counts were re-verified against the per-image CSVs, metric by metric, and already matched the
+direction-aware table (syn 46/41/52/29/20/58, v1 9/11/10/12/13/15). No number changed in this pass.
