@@ -61,7 +61,7 @@ like a research talk rather than a generated slide set.
 ## Checks
 
 - `scripts/check_numbers.py` now also scans `presentation_final_v3.pptx`:
-  **995 decimal numbers, 0 untraceable** (four decks included).
+  **996 decimal numbers, 0 untraceable** (four decks included).
 - PDF exported from the editable PPTX with `soffice`, metadata set, all 27 slides rendered and
   inspected at full size.
 - No result was recomputed, retuned or re-selected. The same one-seed A–E study, the same audited
@@ -85,3 +85,27 @@ python scripts/make_deck_v3_figures.py
 python scripts/make_slides_v3.py
 soffice --headless --convert-to pdf presentation/presentation_final_v3.pptx --outdir presentation/
 ```
+
+
+## Correction: direction-aware win counts (slide 17)
+
+The audit JSON stores `wins` as the number of positive E−A differences. That is the right
+count for PSNR/SSIM (higher is better) but inverted for LPIPS and Sobel error (lower is better),
+so slide 17 previously showed 48/100 and 0/15 for those two rows. The deck now computes wins
+from the per-image CSVs in each metric's favourable direction:
+
+| Metric | LOL-v2-syn (was → now) | LOL-v1 (was → now) |
+|---|---|---|
+| LPIPS ↓ | 48/100 → **52/100** | 5/15 → **10/15** |
+| Sobel error ↓ | 41/100 → **58/100** | 0/15 → **15/15** |
+
+The Sobel row now agrees with slide 18 ("lower on 15/15") and with the report's diagnostic
+table. PSNR, SSIM and dark-region rows are unchanged. No result was recomputed or re-selected;
+the per-image data are the same CSVs used for the original statistics.
+
+Slide 2's noise-floor sentence is now explicitly a physical motivation, not a measured
+quantity: "Dark regions in a night frame sit near the sensor's noise floor — a physical
+expectation, not a quantity we measured." The speaker notes say the same.
+
+`presentation/viva_prep_v3.md` was refreshed from the updated PPTX notes; the PPTX and PDF
+were rebuilt from `scripts/make_slides_v3.py` and re-inspected at full size.

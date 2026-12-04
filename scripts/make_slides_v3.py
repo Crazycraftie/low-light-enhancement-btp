@@ -77,6 +77,31 @@ def met(dataset, name):
     return next(c for c in AUDIT["primary"][dataset] if c["metric"] == name)
 
 
+# The audit JSON counts a "win" as a positive E-A difference. That is right for
+# PSNR/SSIM (higher is better) but inverted for LPIPS and Sobel error (lower is better).
+# Count wins from the per-image CSVs in each metric's favourable direction instead.
+LOWER_BETTER = {"lpips", "edge_error"}
+PER_IMAGE_DIRS = {
+    "psnr": R / "per_image", "ssim": R / "per_image", "lpips": R / "per_image",
+    "dark_psnr": R / "per_image_dark", "dark_ssim": R / "per_image_dark",
+    "edge_error": R / "per_image_edge",
+}
+
+
+def directional_wins(dataset, metric):
+    """Return (wins for E, number of paired images) in the metric's good direction."""
+    folder = PER_IMAGE_DIRS[metric]
+
+    def load(run):
+        with open(folder / f"{run}-{dataset}_{dataset}.csv") as f:
+            return {r["image"]: float(r[metric]) for r in csv.DictReader(f)}
+
+    a, e = load("A"), load("E")
+    sign = -1 if metric in LOWER_BETTER else 1
+    diffs = [e[k] - a[k] for k in a if k in e]
+    return sum(1 for d in diffs if sign * d > 1e-12), len(diffs)
+
+
 def dur(dataset, name="psnr"):
     return next(c for c in AUDIT["durability"][dataset] if c["metric"] == name)
 
@@ -315,7 +340,8 @@ That is why every claim in this project is a paired, per-image comparison agains
     picture(s, OUT / "assets" / "before_after.png", M, 1.82, 7.55, 2.55)
     tx(s, M, 4.42, 7.55, 0.3, "LOL-v1 test frame 79: input (left) and released Retinexformer output (right)", 9.5, MUTED, italic=True)
     tx(s, 8.65, 1.82, 3.95, 0.28, "Three things happen at once", 11, ACCENT, True, spc=120)
-    rows = [("Signal.", "The darkest 30% of a night frame sits close to the sensor noise floor."),
+    rows = [("Signal.", "Dark regions in a night frame sit near the sensor's noise floor — a physical "
+                        "expectation, not a quantity we measured."),
             ("Noise.", "A gain multiplies signal and noise together, so dark areas become the noisiest."),
             ("Structure.", "Restoration changes edges, texture and colour, not only luminance.")]
     y = 2.25
@@ -335,6 +361,8 @@ That is why every claim in this project is a paired, per-image comparison agains
     s.notes_slide.notes_text_frame.text = (
         "Left: a real low-light test frame and the released model's output. Right: the three difficulties that the "
         "rest of the talk keeps separate.\n\n"
+        "The noise-floor point is a physical motivation for upweighting dark pixels, not a measurement: we never "
+        "measure the sensor floor in these experiments.\n\n"
         "Low signal, amplified noise, and altered structure. A method can win on one measure and lose on another, "
         "so every result I show is a paired comparison on the same images, not a side-by-side impression.").strip()
 
@@ -750,11 +778,13 @@ dark-region PSNR interval excludes zero, but the adjusted p is 0.157, so I do no
             else:
                 reading = "n.s."
             nd = 5 if key == "edge_error" else 4
-            rows.append([lab, sgn(c["mean_diff"], nd), f"{c['wins']}/{c['n']}", pval(c["p_holm"]), reading])
+            wins, n = directional_wins(ds, key)
+            rows.append([lab, sgn(c["mean_diff"], nd), f"{wins}/{n}", pval(c["p_holm"]), reading])
         table(s, rows, x, 2.12, 5.75, [1.95, 1.2, 0.85, 0.95, 0.8], size=10, row_h=0.44, header=8.5)
     tx(s, M, 5.28, CW, 0.55,
-       "Positive E − A means E is larger. For LPIPS and Sobel error, lower is better. "
-       "Holm is applied within each dataset across the six metrics.", 10.5, MUTED, line=1.2)
+       "Wins are direction-aware: for LPIPS and Sobel error, E wins when it is lower. "
+       "Holm is applied within each dataset across the six metrics.",
+       10.5, MUTED, line=1.2)
     rule(s, M, 5.72, CW, RULE, 0.75)
     tx(s, M, 5.86, CW, 0.8,
        "Two adjusted tests are significant, and they point in opposite directions: the Sobel diagnostic improves on "
@@ -763,6 +793,8 @@ dark-region PSNR interval excludes zero, but the adjusted p is 0.157, so I do no
        "† Sobel edge error is a custom gradient-magnitude diagnostic, not a standard perceptual benchmark.",
        9.5, MUTED, italic=True)
     s.notes_slide.notes_text_frame.text = (
+        "Wins are direction-aware: for LPIPS and Sobel error a win means E is lower, not higher. The audit file's "
+        "raw positive-difference count is inverted for those two metrics; this table uses the per-image CSVs.\n\n"
         "Ask me about any cell. The point of showing both datasets is that the pattern is not uniform: the diagnostic "
         "gain is on LOL-v1, the dark-SSIM regression is on LOL-v2-syn.\n\n"
         "Dark-region PSNR is a good example of why the rule needs the correction: the interval excludes zero, but after "

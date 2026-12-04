@@ -18,6 +18,8 @@ The value of the work is the controlled comparison behind those three statements
 
 Left: a real low-light test frame and the released model's output. Right: the three difficulties that the rest of the talk keeps separate.
 
+The noise-floor point is a physical motivation for upweighting dark pixels, not a measurement: we never measure the sensor floor in these experiments.
+
 Low signal, amplified noise, and altered structure. A method can win on one measure and lose on another, so every result I show is a paired comparison on the same images, not a side-by-side impression.
 
 ----------------------------------------------------------------------------------------------------
@@ -131,6 +133,8 @@ Why the majority condition: a positive mean can come from a few images with larg
 ----------------------------------------------------------------------------------------------------
 
 ## Slide 17 — All six pre-specified metrics, both test sets
+
+Wins are direction-aware: for LPIPS and Sobel error a win means E is lower, not higher. The audit file's raw positive-difference count is inverted for those two metrics; this table uses the per-image CSVs.
 
 Ask me about any cell. The point of showing both datasets is that the pattern is not uniform: the diagnostic gain is on LOL-v1, the dark-SSIM regression is on LOL-v2-syn.
 
