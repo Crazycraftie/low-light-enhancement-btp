@@ -328,7 +328,7 @@ def build():
         "per-image statistics.").strip()
 
     # ---------------------------------------------------------------- 2 motivation
-    s = slide("Brightening a photo is not the same as enhancing it",
+    s = slide("What brightening does not fix",
               "Motivation", """
 SAY: These are real LOL-v1 test images. On the left is the input; on the right is what the released model produces.
 The output is brighter, but the question for a paper is not brightness. It is what happens to noise, to fine
@@ -340,31 +340,39 @@ That is why every claim in this project is a paired, per-image comparison agains
     picture(s, OUT / "assets" / "before_after.png", M, 1.82, 7.55, 2.55)
     tx(s, M, 4.42, 7.55, 0.3, "LOL-v1 test frame 79: input (left) and released Retinexformer output (right)", 9.5, MUTED, italic=True)
     tx(s, 8.65, 1.82, 3.95, 0.28, "Three things happen at once", 11, ACCENT, True, spc=120)
-    rows = [("Signal.", "Dark regions in a night frame sit near the sensor's noise floor — a physical "
-                        "expectation, not a quantity we measured."),
-            ("Noise.", "A gain multiplies signal and noise together, so dark areas become the noisiest."),
-            ("Structure.", "Restoration changes edges, texture and colour, not only luminance.")]
-    y = 2.25
+    rows = [("Signal.", "A dim scene puts few photons on each pixel, so random sensor noise is a large share "
+                        "of the recorded value."),
+            ("Noise.", "That noise is already in the file. A gain multiplies it with the light, so it cannot be "
+                       "recovered later."),
+            ("Structure.", "The model also moves edges, texture and colour, which is what SSIM, LPIPS and a "
+                           "detector react to.")]
+    y = 2.22
     for head, body in rows:
         tf = _frame(s, 8.65, y, 3.95, 1.1)
         p = tf.paragraphs[0]
         r = p.add_run(); r.text = head + " "
         _style(r, 14, NAVY, True, BODY)
         r = p.add_run(); r.text = body
-        _style(r, 13, INK, False, BODY)
+        _style(r, 12.5, INK, False, BODY)
         p.line_spacing = 1.15
-        y += 1.18
-    rule(s, M, 5.55, CW, RULE, 0.75)
-    tx(s, M, 5.72, CW, 1.0,
-       "A brighter image is not automatically a better image, and it is not automatically\na better input to a detector.",
+        y += 1.06
+    rule(s, M, 5.45, CW, RULE, 0.75)
+    tx(s, M, 5.62, CW, 1.0,
+       "Brightness is not a criterion. Each claim in this talk is a paired, per-image\n"
+       "measurement on the same images, ending with detection on ExDark.",
        17, NAVY, False, DISPLAY, italic=True, line=1.25)
     s.notes_slide.notes_text_frame.text = (
-        "Left: a real low-light test frame and the released model's output. Right: the three difficulties that the "
-        "rest of the talk keeps separate.\n\n"
-        "The noise-floor point is a physical motivation for upweighting dark pixels, not a measurement: we never "
-        "measure the sensor floor in these experiments.\n\n"
-        "Low signal, amplified noise, and altered structure. A method can win on one measure and lose on another, "
-        "so every result I show is a paired comparison on the same images, not a side-by-side impression.").strip()
+        "Left: a real low-light test frame and the released model's output. Right: three reasons the task is hard, "
+        "and each one becomes a measurement later in the talk.\n\n"
+        "Signal and noise are what the dark-region and SNR-weighted scores test. Structure is what SSIM, LPIPS and "
+        "the Sobel diagnostic test. Detection on ExDark is the downstream test.\n\n"
+        "On signal: a dim scene puts few photons on each pixel, so the random part of the sensor reading is a large "
+        "share of the recorded value. That is a physical motivation for weighting dark pixels, not something I "
+        "measured here; there is no sensor-noise-floor measurement anywhere in this project.\n\n"
+        "On noise: the noise is in the file already. A gain multiplies it along with the light, so enhancement "
+        "cannot recover light that was never collected.\n\n"
+        "On structure: the network moves edges and colour, not only luminance, so a brighter output can still score "
+        "worse on SSIM or on a detector. That is why nothing here is judged by how bright the result looks.").strip()
 
     # ---------------------------------------------------------------- 3 naive gain
     s = slide("What a plain gain does to a dark crop",
@@ -375,26 +383,31 @@ signal, the colour cast stays, and the texture becomes artificial. Zero-DCE and 
 reference.
 
 This is why the project works on the loss rather than on a global brightness curve.""")
-    picture(s, OUT / "assets" / "noise_zoom.png", M, 1.82, 11.8, 2.75)
-    tx(s, M, 4.66, CW, 0.3,
-       "Input ×6   ·   Zero-DCE   ·   Ground truth      (identical crop and display range)",
+    picture(s, OUT / "assets" / "v3" / "noise_strip.png", M, 1.76, 11.8, 2.3)
+    tx(s, M, 4.12, CW, 0.3,
+       "Our crop from LOL-v1 test frame 79. All four panels use the same display range.",
        9.5, MUTED, italic=True, align=PP_ALIGN.CENTER)
-    cols = [("Noise", "Amplified together with the signal; the darkest pixels become the noisiest."),
-            ("Colour", "A global gain does not remove the cast; it can make it stronger."),
-            ("Detail", "Texture is scaled, not restored, so local structure is not corrected.")]
+    cols = [("Grain", "The boosted wall is grainy. Zero-DCE is smoother, but the surface is still mottled; "
+                      "the ground truth is flat."),
+            ("Colour", "The green cast of the input survives the gain. One multiplier cannot take it out."),
+            ("Detail", "Contrast is scaled, not rebuilt. The gain has no notion of which edges are real and "
+                       "which are noise.")]
     for i, (head, body) in enumerate(cols):
         x = M + i * (CW / 3)
-        tx(s, x, 5.28, CW / 3 - 0.35, 0.3, head, 12, NAVY, True)
-        tx(s, x, 5.62, CW / 3 - 0.35, 0.9, body, 12.5, INK, line=1.2)
-        if i:
-            rule(s, x - 0.22, 5.28, 0.75, RULE, 0.75)
-    tx(s, M, 6.62, CW, 0.35,
-       "×6 is a diagnostic, not a trained method: it has no notion of where the noise actually is.",
+        tx(s, x, 4.78, CW / 3 - 0.35, 0.3, head, 12, NAVY, True)
+        tx(s, x, 5.12, CW / 3 - 0.35, 0.9, body, 12.5, INK, line=1.2)
+    tx(s, M, 6.42, CW, 0.35,
+       "×6 is a diagnostic, not a trained method. It shows the failure mode; it does not compete with the baselines.",
        11, MUTED, italic=True)
     s.notes_slide.notes_text_frame.text = (
-        "The point of this slide is to separate 'bright' from 'correct'. Multiplying by six is the cheapest possible "
-        "enhancement; it makes the failure modes visible in one crop.\n\n"
-        "If a panel member asks whether ×6 is a baseline: no, it is a diagnostic used to explain the problem.").strip()
+        "One crop, four panels, labels on the panels, and the same display range in all of them. The first panel is "
+        "the input as captured, so the panel on the right of it is the same pixels multiplied by six.\n\n"
+        "The point is to separate 'bright' from 'correct'. Multiplying by six is the cheapest possible enhancement; "
+        "it makes the failure modes visible in one crop: the grain spreads over the whole wall, the colour cast is "
+        "still there, and the texture is scaled rather than restored.\n\n"
+        "Two honest caveats. The gain is applied to the stored 8-bit image, not to raw sensor data, because that is "
+        "what the dataset gives us. And if a panel member asks whether ×6 is a baseline: no, it is a diagnostic used "
+        "to explain the problem.").strip()
 
     # ---------------------------------------------------------------- divider I
     divider("I", "Background and method",

@@ -109,3 +109,37 @@ expectation, not a quantity we measured." The speaker notes say the same.
 
 `presentation/viva_prep_v3.md` was refreshed from the updated PPTX notes; the PPTX and PDF
 were rebuilt from `scripts/make_slides_v3.py` and re-inspected at full size.
+
+## Rewrite: the two motivation slides (2 and 3)
+
+Slides 2 and 3 were rewritten for clarity and to remove the overlap between them.
+
+- **Title, slide 2.** "Brightening a photo is not the same as enhancing it" promised a failed
+  enhancement but the figure shows a good one (the released Retinexformer output), so a panel could
+  reasonably object that the slide contradicts itself. The title is now "What brightening does not
+  fix", which the figure does support, and it sequences into slide 3 ("What a plain gain does to a
+  dark crop").
+- **Signal.** The old sentence ("sit near the sensor's noise floor") used jargon without saying
+  what low signal is. It now says it plainly: few photons per pixel, so random sensor noise is a
+  large share of the recorded value. The speaker notes keep the caveat that no sensor-noise-floor
+  measurement exists in this project.
+- **Noise.** Slide 2 and slide 3 made the same point twice. Slide 2 now carries the irreversible
+  part (the noise is already in the file, a gain cannot recover light that was never collected);
+  slide 3 carries the visible part, as observations of the crop (grain, surviving cast, scaled
+  contrast).
+- **Bottom line, slide 2.** "A brighter image is not automatically a better image, and it is not
+  automatically a better input to a detector" was vague. It is now the commitment the talk keeps:
+  "Brightness is not a criterion. Each claim in this talk is a paired, per-image measurement on the
+  same images, ending with detection on ExDark."
+- **Figure, slide 3.** The caption listed three panels for a four-panel strip, and the input panel
+  had no label, so the caption did not line up with the image. The new figure
+  (`presentation/assets/v3/noise_strip.png`, drawn by `scripts/make_deck_v3_figures.py`) has four
+  labelled panels including "Input, as captured", and the caption sits directly under it and names
+  the source ("Our crop from LOL-v1 test frame 79").
+- **Column rules, slide 3.** The short hairlines before "Colour" and "Detail" read as underlines on
+  the headings; they were removed.
+- **New script.** `scripts/export_viva_notes_v3.py` regenerates `presentation/viva_prep_v3.md` from
+  the PPTX notes and keeps the hand-written Q&A appendix, so the two can no longer drift apart.
+
+No result, number or claim about the method changed. `python scripts/check_numbers.py` still
+reports 996 decimal numbers, 0 untraceable.

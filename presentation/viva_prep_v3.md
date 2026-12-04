@@ -14,27 +14,34 @@ The value of the work is the controlled comparison behind those three statements
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 2 — Brightening a photo is not the same as enhancing it
+## Slide 2 — What brightening does not fix
 
-Left: a real low-light test frame and the released model's output. Right: the three difficulties that the rest of the talk keeps separate.
+Left: a real low-light test frame and the released model's output. Right: three reasons the task is hard, and each one becomes a measurement later in the talk.
 
-The noise-floor point is a physical motivation for upweighting dark pixels, not a measurement: we never measure the sensor floor in these experiments.
+Signal and noise are what the dark-region and SNR-weighted scores test. Structure is what SSIM, LPIPS and the Sobel diagnostic test. Detection on ExDark is the downstream test.
 
-Low signal, amplified noise, and altered structure. A method can win on one measure and lose on another, so every result I show is a paired comparison on the same images, not a side-by-side impression.
+On signal: a dim scene puts few photons on each pixel, so the random part of the sensor reading is a large share of the recorded value. That is a physical motivation for weighting dark pixels, not something I measured here; there is no sensor-noise-floor measurement anywhere in this project.
+
+On noise: the noise is in the file already. A gain multiplies it along with the light, so enhancement cannot recover light that was never collected.
+
+On structure: the network moves edges and colour, not only luminance, so a brighter output can still score worse on SSIM or on a detector. That is why nothing here is judged by how bright the result looks.
 
 ----------------------------------------------------------------------------------------------------
 
 ## Slide 3 — What a plain gain does to a dark crop
 
-The point of this slide is to separate 'bright' from 'correct'. Multiplying by six is the cheapest possible enhancement; it makes the failure modes visible in one crop.
+One crop, four panels, labels on the panels, and the same display range in all of them. The first panel is the input as captured, so the panel on the right of it is the same pixels multiplied by six.
 
-If a panel member asks whether ×6 is a baseline: no, it is a diagnostic used to explain the problem.
+The point is to separate 'bright' from 'correct'. Multiplying by six is the cheapest possible enhancement; it makes the failure modes visible in one crop: the grain spreads over the whole wall, the colour cast is still there, and the texture is scaled rather than restored.
+
+Two honest caveats. The gain is applied to the stored 8-bit image, not to raw sensor data, because that is what the dataset gives us. And if a panel member asks whether ×6 is a baseline: no, it is a diagnostic used to explain the problem.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 4 — Background and method
+## Slide 4
 
-The first part is the method. I keep it short because the interesting decisions are in the experimental design: what is held fixed, what is varied, and what was fixed before the test sets were opened.
+SAY: The first part is the method. I keep it short because the interesting decisions are in the experimental design:
+what is held fixed, what is varied, and what was fixed before the test sets were opened.
 
 ----------------------------------------------------------------------------------------------------
 
@@ -102,9 +109,10 @@ If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 13 — Results
+## Slide 13
 
-The results are ordered by evidential strength. Reproduction first, because everything else depends on the " pipeline being correct. Then the pre-registered primary endpoint, then the secondary metrics, and the detector last.
+SAY: The results are ordered by evidential strength. Reproduction first, because everything else depends on the "
+pipeline being correct. Then the pre-registered primary endpoint, then the secondary metrics, and the detector last.
 
 ----------------------------------------------------------------------------------------------------
 
@@ -194,31 +202,36 @@ The contribution is the controlled account, including the negative results. Than
 
 ## Slide B1 — Exact settings and shared manifests
 
-These are the settings from the final run manifests. All five runs share the initialisation hash and the sampling schedule hash, so the only difference between them is the loss. The 20k pair shares the initialisation but has its own schedule because it runs twice as long.
+SAY: These are the settings from the final run manifests. All five runs share the initialisation hash and the sampling
+schedule hash, so the only difference between them is the loss. The 20k pair shares the initialisation but has its own
+schedule because it runs twice as long.
 
 ----------------------------------------------------------------------------------------------------
 
 ## Slide B2 — The decision rule, step by step
 
-Pairing is by exact filename, so the two methods are compared on the same image. The interval is a percentile bootstrap over the per-image differences, with ten thousand resamples and a fixed seed. Wins are counted per image, and Holm is applied across the six metrics within each dataset.
+SAY: Pairing is by exact filename, so the two methods are compared on the same image. The interval is a percentile
+bootstrap over the per-image differences, with ten thousand resamples and a fixed seed. Wins are counted per image, and
+Holm is applied across the six metrics within each dataset.
 
-A positive mean is not enough on its own. The interval has to exclude zero, the method has to win a majority of images, and the adjusted p has to be below 0.05.
+A positive mean is not enough on its own. The interval has to exclude zero, the method has to win a majority of
+images, and the adjusted p has to be below 0.05.
 
 ----------------------------------------------------------------------------------------------------
 
 ## Slide B3 — Detector scope and label mapping
 
-The detector is a COCO-pretrained YOLOv8m with frozen weights. ExDark's twelve classes are mapped to the COCO categories the detector can predict, for example People to person and Motorbike to motorcycle. Predictions in the other COCO classes are ignored. Because enhancement does not move objects, the labels are identical for every input.
+SAY: The detector is a COCO-pretrained YOLOv8m with frozen weights. ExDark's twelve classes are mapped to the COCO
+categories the detector can predict, for example People to person and Motorbike to motorcycle. Predictions in the other
+COCO classes are ignored. Because enhancement does not move objects, the labels are identical for every input.
 
 ----------------------------------------------------------------------------------------------------
 
 ## Slide B4 — Selected references
 
-These are the entries cited on the slides, in the report's numbering. The full bibliography is in the report.
+SAY: These are the entries cited on the slides, in the report's numbering. The full bibliography is in the report.
 
 ----------------------------------------------------------------------------------------------------
-
-====================================================================================================
 
 # Anticipated questions
 

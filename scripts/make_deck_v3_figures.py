@@ -235,6 +235,53 @@ def speed():
     plt.close(fig)
 
 
+def noise_strip():
+    """Same dark crop, four panels: as-captured input, x6 gain, Zero-DCE, ground truth.
+
+    The crop is the same deterministic choice used for the v1/v2 figure: among dark windows of the
+    input, the one where Zero-DCE has the most high-frequency energy beyond the ground truth.
+    """
+    from PIL import ImageFilter
+
+    stem = "79"
+    inp = Image.open(ROOT / f"data/LOLv1/Test/input/{stem}.png").convert("RGB")
+    zd = Image.open(R / f"zerodce/LOLv1/{stem}.png").convert("RGB")
+    gt = Image.open(ROOT / f"data/LOLv1/Test/target/{stem}.png").convert("RGB")
+
+    def hf(im):
+        g = np.asarray(im.convert("L"), np.float32)
+        return np.abs(g - np.asarray(im.convert("L").filter(ImageFilter.GaussianBlur(2)), np.float32))
+
+    excess = hf(zd) - hf(gt)
+    lum = np.asarray(inp.convert("L"), np.float32)
+    bw, bh, best = 140, 100, None
+    dark_cut = np.quantile(lum, 0.4)
+    for y0 in range(0, inp.height - bh, 10):
+        for x0 in range(0, inp.width - bw, 10):
+            if lum[y0:y0 + bh, x0:x0 + bw].mean() <= dark_cut:
+                score = excess[y0:y0 + bh, x0:x0 + bw].mean()
+                if best is None or score > best[0]:
+                    best = (score, x0, y0)
+    box = (best[1], best[2], best[1] + bw, best[2] + bh)
+
+    boosted = np.asarray(inp.crop(box), np.float32) * 6
+    panels = [("Input, as captured", inp.crop(box)),
+              ("Input × 6", Image.fromarray(np.clip(boosted, 0, 255).astype(np.uint8))),
+              ("Zero-DCE", zd.crop(box)),
+              ("Ground truth", gt.crop(box))]
+
+    fig, axes = plt.subplots(1, 4, figsize=(7.4, 1.42), dpi=300)
+    for ax, (label, im) in zip(axes, panels):
+        ax.imshow(im)
+        ax.set_xticks([]); ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_color(GRID); sp.set_linewidth(0.8)
+        ax.set_title(label, fontsize=8.5, color=MUTED, pad=3)
+    fig.subplots_adjust(left=0.004, right=0.996, top=0.86, bottom=0.01, wspace=0.02)
+    fig.savefig(OUT / "noise_strip.png", dpi=300, facecolor="white")
+    plt.close(fig)
+
+
 def qualitative():
     cases = [("22", "largest gain", "+0.0515 dB"),
              ("55", "median", "+0.0008 dB"),
@@ -268,6 +315,7 @@ def qualitative():
 
 
 if __name__ == "__main__":
+    noise_strip()
     OUT.mkdir(parents=True, exist_ok=True)
     retinex(); eq_snr(); eq_ext(); snr_flow(); ext_flow(); psnr_pairs()
     detection(); speed(); qualitative()
