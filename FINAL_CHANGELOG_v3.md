@@ -143,3 +143,30 @@ Slides 2 and 3 were rewritten for clarity and to remove the overlap between them
 
 No result, number or claim about the method changed. `python scripts/check_numbers.py` still
 reports 996 decimal numbers, 0 untraceable.
+
+## Revision: slides 2 and 3 now carry different jobs
+
+The two motivation slides had drifted into saying the same thing twice ("brighter is not
+better"). They were rewritten so that slide 2 states the problem and slide 3 shows why the
+simplest fix fails.
+
+- **Slide 2, title back to "Brightening a photo is not the same as enhancing it".** The panel
+  likes this title and it is the plain statement of the research problem. The three points are
+  now the three challenges that occur together: weak signal, noise amplification, structural
+  degradation, each in plain language rather than in metric names. The closing line is the task
+  itself: improve visibility without sacrificing image information, and show it by measurement.
+- **Slide 3, retitled "A fixed brightness gain cannot restore lost information".** The panels now
+  say what role they play: input as captured, input ×6 (fixed brightness gain), Zero-DCE (learned
+  enhancement), ground truth (normal-light reference). The three notes underneath are the three
+  consequences of a global gain: noise is amplified with the signal, a spatially varying cast
+  cannot be corrected, and texture that was not recorded cannot be recovered. The footnote is
+  unchanged in substance: ×6 is a diagnostic, not a trained enhancement method.
+- **Provenance on the figure.** The caption now says the crop and the Zero-DCE panel come from
+  our own runs, so nobody has to ask whose images these are.
+- **No sensor-noise-floor claim.** Neither slide asserts a measured noise floor; the only
+  mention left is the speaker-note caveat that this project never measures one.
+- **Spoken transition.** Slide 3's notes end by handing over to the Retinex section, which is
+  the question the panel should be holding at that point.
+
+`presentation/viva_prep_v3.md` was regenerated from the PPTX. `python scripts/check_numbers.py`
+still reports 996 decimal numbers, 0 untraceable.

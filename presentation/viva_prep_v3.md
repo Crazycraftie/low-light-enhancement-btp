@@ -14,31 +14,33 @@ The value of the work is the controlled comparison behind those three statements
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 2 — What brightening does not fix
+## Slide 2 — Brightening a photo is not the same as enhancing it
 
-Left: a real low-light test frame and the released model's output. Right: three reasons the task is hard, and each one becomes a measurement later in the talk.
+Left: a real low-light test frame and the released model's output. The output is brighter, but brightness is not the question this project asks.
 
-Signal and noise are what the dark-region and SNR-weighted scores test. Structure is what SSIM, LPIPS and the Sobel diagnostic test. Detection on ExDark is the downstream test.
+Low-light images suffer from three problems that occur together. The captured signal is weak, so detail is hard to recover. Brightening makes the noise that is already there more visible, especially where the signal is weak. And enhancement can alter edges, texture and colour, not only brightness.
 
-On signal: a dim scene puts few photons on each pixel, so the random part of the sensor reading is a large share of the recorded value. That is a physical motivation for weighting dark pixels, not something I measured here; there is no sensor-noise-floor measurement anywhere in this project.
+So the objective is not to make the image brighter. It is to improve visibility without losing image information, and then to show that it improved by measurement on the same images.
 
-On noise: the noise is in the file already. A gain multiplies it along with the light, so enhancement cannot recover light that was never collected.
-
-On structure: the network moves edges and colour, not only luminance, so a brighter output can still score worse on SSIM or on a detector. That is why nothing here is judged by how bright the result looks.
+The signal point is physical motivation, not a measurement: there is no sensor-noise-floor measurement anywhere in this project.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 3 — What a plain gain does to a dark crop
+## Slide 3 — A fixed brightness gain cannot restore lost information
 
-One crop, four panels, labels on the panels, and the same display range in all of them. The first panel is the input as captured, so the panel on the right of it is the same pixels multiplied by six.
+One crop, four panels, labels on the panels, and the same display range in all of them. The first panel is the input as captured, so the panel next to it is the same pixels multiplied by six.
 
-The point is to separate 'bright' from 'correct'. Multiplying by six is the cheapest possible enhancement; it makes the failure modes visible in one crop: the grain spreads over the whole wall, the colour cast is still there, and the texture is scaled rather than restored.
+The gain improves visibility, but it does nothing selective. It amplifies the noise along with the signal, it cannot correct a colour cast that varies across the frame, and it cannot recover texture that was never recorded. Zero-DCE, a learned method, is smoother, but the surface is still mottled against the reference.
 
-Two honest caveats. The gain is applied to the stored 8-bit image, not to raw sensor data, because that is what the dataset gives us. And if a panel member asks whether ×6 is a baseline: no, it is a diagnostic used to explain the problem.
+So ×6 is a diagnostic, not a trained enhancement method. That is why the rest of the project works on a learned model and on its loss, not on a brightness curve.
+
+One honest caveat: the gain is applied to the stored 8-bit image, not to raw sensor data, because that is what the dataset provides.
+
+That motivates learning a model that estimates illumination and restores corrupted structure. The next section starts with the Retinex principle behind the model I use.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 4
+## Slide 4 — Background and method
 
 SAY: The first part is the method. I keep it short because the interesting decisions are in the experimental design:
 what is held fixed, what is varied, and what was fixed before the test sets were opened.
@@ -109,7 +111,7 @@ If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 13
+## Slide 13 — Results
 
 SAY: The results are ordered by evidential strength. Reproduction first, because everything else depends on the "
 pipeline being correct. Then the pre-registered primary endpoint, then the secondary metrics, and the detector last.

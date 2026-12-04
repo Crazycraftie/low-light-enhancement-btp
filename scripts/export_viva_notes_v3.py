@@ -44,18 +44,27 @@ def main():
             if shp.has_text_frame and shp.text_frame.text.startswith("B") and len(shp.text_frame.text) <= 3:
                 label = f"Slide {shp.text_frame.text}"
                 break
-        # the title is the largest-font text box in the header band; join its wrapped lines
-        title, best = "", 0.0
-        for shp in slide.shapes:
-            if not shp.has_text_frame or not shp.text_frame.text or shp.top is None:
-                continue
-            if shp.top >= 914400 * 1.5:
-                continue
-            for p in shp.text_frame.paragraphs:
-                for r in p.runs:
-                    if r.font.size and r.font.size.pt > best:
-                        best = r.font.size.pt
-                        title = " ".join(t.strip() for t in shp.text_frame.text.split("\n"))
+        # the title is the largest-font text in the header band; dividers put it lower, so fall
+        # back to the largest font anywhere on the slide
+        def biggest(max_top):
+            found, size = "", 0.0
+            for shp in slide.shapes:
+                if not shp.has_text_frame or not shp.text_frame.text or shp.top is None:
+                    continue
+                if shp.top >= 914400 * max_top:
+                    continue
+                if len(shp.text_frame.text.strip()) <= 3:  # divider numerals "I"/"II"
+                    continue
+                for p in shp.text_frame.paragraphs:
+                    for r in p.runs:
+                        if r.font.size and r.font.size.pt > size:
+                            size = r.font.size.pt
+                            found = " ".join(t.strip() for t in shp.text_frame.text.split("\n"))
+            return found, size
+
+        title, best = biggest(1.5)
+        if not title:
+            title, best = biggest(1e6)
         notes = slide.notes_slide.notes_text_frame.text.strip() if slide.has_notes_slide else ""
         lines += [f"## {label} — {title}".rstrip(" —"), ""]
         lines += [notes if notes else "_(no notes)_", "", RULE, ""]

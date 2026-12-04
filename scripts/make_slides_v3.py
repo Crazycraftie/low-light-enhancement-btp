@@ -328,7 +328,7 @@ def build():
         "per-image statistics.").strip()
 
     # ---------------------------------------------------------------- 2 motivation
-    s = slide("What brightening does not fix",
+    s = slide("Brightening a photo is not the same as enhancing it",
               "Motivation", """
 SAY: These are real LOL-v1 test images. On the left is the input; on the right is what the released model produces.
 The output is brighter, but the question for a paper is not brightness. It is what happens to noise, to fine
@@ -339,70 +339,73 @@ gain, and structure is changed by the restoration. A method can look good and st
 That is why every claim in this project is a paired, per-image comparison against a matched control.""")
     picture(s, OUT / "assets" / "before_after.png", M, 1.82, 7.55, 2.55)
     tx(s, M, 4.42, 7.55, 0.3, "LOL-v1 test frame 79: input (left) and released Retinexformer output (right)", 9.5, MUTED, italic=True)
-    tx(s, 8.65, 1.82, 3.95, 0.28, "Three things happen at once", 11, ACCENT, True, spc=120)
-    rows = [("Signal.", "In the dark, few photons reach each pixel, so noise is a large share of the value."),
-            ("Noise.", "It is already in the file. A gain scales it with the light; it cannot remove it."),
-            ("Structure.", "The model moves edges and colour too, and that is what SSIM and LPIPS score.")]
+    tx(s, 8.65, 1.82, 3.95, 0.28, "Three challenges occur simultaneously", 11, ACCENT, True, spc=120)
+    rows = [("Weak signal.", "In poorly lit regions, the captured signal becomes weak, making details "
+                             "difficult to recover."),
+            ("Noise amplification.", "Increasing brightness also makes existing noise more visible, "
+                                     "especially where the signal is weak."),
+            ("Structural degradation.", "Enhancement can alter important edges, textures and colour "
+                                        "information, not only brightness.")]
     y = 2.22
     for head, body in rows:
         tf = _frame(s, 8.65, y, 3.95, 1.1)
         p = tf.paragraphs[0]
         r = p.add_run(); r.text = head + " "
-        _style(r, 14, NAVY, True, BODY)
+        _style(r, 13, NAVY, True, BODY)
         r = p.add_run(); r.text = body
         _style(r, 12.5, INK, False, BODY)
         p.line_spacing = 1.15
         y += 1.06
     rule(s, M, 5.45, CW, RULE, 0.75)
     tx(s, M, 5.62, CW, 1.0,
-       "Brightness is not a criterion. Each claim in this talk is a paired, per-image\n"
-       "measurement on the same images, ending with detection on ExDark.",
+       "The challenge is to improve visibility without sacrificing image information, and to\n"
+       "show it on the same images by measurement, not by appearance.",
        17, NAVY, False, DISPLAY, italic=True, line=1.25)
     s.notes_slide.notes_text_frame.text = (
-        "Left: a real low-light test frame and the released model's output. Right: three reasons the task is hard, "
-        "and each one becomes a measurement later in the talk.\n\n"
-        "Signal and noise are what the dark-region and SNR-weighted scores test. Structure is what SSIM, LPIPS and "
-        "the Sobel diagnostic test. Detection on ExDark is the downstream test.\n\n"
-        "On signal: a dim scene puts few photons on each pixel, so the random part of the sensor reading is a large "
-        "share of the recorded value. That is a physical motivation for weighting dark pixels, not something I "
-        "measured here; there is no sensor-noise-floor measurement anywhere in this project.\n\n"
-        "On noise: the noise is in the file already. A gain multiplies it along with the light, so enhancement "
-        "cannot recover light that was never collected.\n\n"
-        "On structure: the network moves edges and colour, not only luminance, so a brighter output can still score "
-        "worse on SSIM or on a detector. That is why nothing here is judged by how bright the result looks.").strip()
+        "Left: a real low-light test frame and the released model's output. The output is brighter, but brightness "
+        "is not the question this project asks.\n\n"
+        "Low-light images suffer from three problems that occur together. The captured signal is weak, so detail is "
+        "hard to recover. Brightening makes the noise that is already there more visible, especially where the "
+        "signal is weak. And enhancement can alter edges, texture and colour, not only brightness.\n\n"
+        "So the objective is not to make the image brighter. It is to improve visibility without losing image "
+        "information, and then to show that it improved by measurement on the same images.\n\n"
+        "The signal point is physical motivation, not a measurement: there is no sensor-noise-floor measurement "
+        "anywhere in this project.").strip()
 
     # ---------------------------------------------------------------- 3 naive gain
-    s = slide("What a plain gain does to a dark crop",
+    s = slide("A fixed brightness gain cannot restore lost information",
               "Motivation", """
-SAY: This is the same crop from one image, displayed the same way. The first panel is the raw input multiplied by six.
-That is not a method, just a diagnostic: it shows what naive amplification does. The noise is multiplied with the
-signal, the colour cast stays, and the texture becomes artificial. Zero-DCE and the ground truth are there for
-reference.
+SAY: To see the limitation, I applied a fixed gain of six to a dark crop and compared it with a learned method and
+with the normal-light reference. The gain improves visibility, but it amplifies the noise along with the signal, it
+cannot correct a colour cast that varies across the frame, and it cannot bring back texture that was never recorded.
 
-This is why the project works on the loss rather than on a global brightness curve.""")
-    picture(s, OUT / "assets" / "v3" / "noise_strip.png", M, 1.76, 11.8, 2.3)
-    tx(s, M, 4.12, CW, 0.3,
-       "Our crop from LOL-v1 test frame 79. All four panels use the same display range.",
+This is why the project works on a learned model and on its loss, not on a brightness curve.""")
+    picture(s, OUT / "assets" / "v3" / "noise_strip.png", M, 1.74, 11.4, 2.45)
+    tx(s, M, 4.26, CW, 0.3,
+       "Our crop from LOL-v1 test frame 79; the Zero-DCE panel is our own run. All four panels use the same display range.",
        9.5, MUTED, italic=True, align=PP_ALIGN.CENTER)
-    cols = [("Grain", "The wall is grainy after the gain. Zero-DCE is smoother but still mottled."),
-            ("Colour", "The green cast survives the gain; one multiplier cannot remove it."),
-            ("Detail", "Contrast is scaled, not rebuilt: the gain cannot tell an edge from noise.")]
+    cols = [("Noise", "A fixed gain amplifies existing noise along with the signal."),
+            ("Colour", "Global multiplication cannot correct a cast that varies across the frame."),
+            ("Detail", "Scaling pixel intensities cannot recover texture that was not recorded.")]
     for i, (head, body) in enumerate(cols):
         x = M + i * (CW / 3)
-        tx(s, x, 4.78, CW / 3 - 0.35, 0.3, head, 12, NAVY, True)
-        tx(s, x, 5.12, CW / 3 - 0.35, 0.9, body, 12.5, INK, line=1.2)
+        tx(s, x, 4.92, CW / 3 - 0.35, 0.3, head, 12, NAVY, True)
+        tx(s, x, 5.26, CW / 3 - 0.35, 0.9, body, 12.5, INK, line=1.2)
     tx(s, M, 6.42, CW, 0.35,
-       "×6 is a diagnostic, not a trained method. It shows the failure mode; it does not compete with the baselines.",
+       "×6 is a diagnostic, not a trained enhancement method.",
        11, MUTED, italic=True)
     s.notes_slide.notes_text_frame.text = (
         "One crop, four panels, labels on the panels, and the same display range in all of them. The first panel is "
-        "the input as captured, so the panel on the right of it is the same pixels multiplied by six.\n\n"
-        "The point is to separate 'bright' from 'correct'. Multiplying by six is the cheapest possible enhancement; "
-        "it makes the failure modes visible in one crop: the grain spreads over the whole wall, the colour cast is "
-        "still there, and the texture is scaled rather than restored.\n\n"
-        "Two honest caveats. The gain is applied to the stored 8-bit image, not to raw sensor data, because that is "
-        "what the dataset gives us. And if a panel member asks whether ×6 is a baseline: no, it is a diagnostic used "
-        "to explain the problem.").strip()
+        "the input as captured, so the panel next to it is the same pixels multiplied by six.\n\n"
+        "The gain improves visibility, but it does nothing selective. It amplifies the noise along with the signal, "
+        "it cannot correct a colour cast that varies across the frame, and it cannot recover texture that was never "
+        "recorded. Zero-DCE, a learned method, is smoother, but the surface is still mottled against the reference.\n\n"
+        "So ×6 is a diagnostic, not a trained enhancement method. That is why the rest of the project works on a "
+        "learned model and on its loss, not on a brightness curve.\n\n"
+        "One honest caveat: the gain is applied to the stored 8-bit image, not to raw sensor data, because that is "
+        "what the dataset provides.\n\n"
+        "That motivates learning a model that estimates illumination and restores corrupted structure. The next "
+        "section starts with the Retinex principle behind the model I use.").strip()
 
     # ---------------------------------------------------------------- divider I
     divider("I", "Background and method",

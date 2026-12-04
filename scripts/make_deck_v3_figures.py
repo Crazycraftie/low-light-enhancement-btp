@@ -265,19 +265,24 @@ def noise_strip():
     box = (best[1], best[2], best[1] + bw, best[2] + bh)
 
     boosted = np.asarray(inp.crop(box), np.float32) * 6
-    panels = [("Input, as captured", inp.crop(box)),
-              ("Input × 6", Image.fromarray(np.clip(boosted, 0, 255).astype(np.uint8))),
-              ("Zero-DCE", zd.crop(box)),
-              ("Ground truth", gt.crop(box))]
+    # Two lines per panel: what it is, then what role it plays in the comparison.
+    panels = [("Input\nas captured", inp.crop(box)),
+              ("Input × 6\nfixed brightness gain",
+               Image.fromarray(np.clip(boosted, 0, 255).astype(np.uint8))),
+              ("Zero-DCE\nlearned enhancement", zd.crop(box)),
+              ("Ground truth\nnormal-light reference", gt.crop(box))]
 
-    fig, axes = plt.subplots(1, 4, figsize=(7.4, 1.42), dpi=300)
+    fig, axes = plt.subplots(1, 4, figsize=(7.4, 1.56), dpi=300)
     for ax, (label, im) in zip(axes, panels):
         ax.imshow(im)
         ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values():
             sp.set_color(GRID); sp.set_linewidth(0.8)
-        ax.set_title(label, fontsize=8.5, color=MUTED, pad=3)
-    fig.subplots_adjust(left=0.004, right=0.996, top=0.86, bottom=0.01, wspace=0.02)
+        head, role = label.split("\n")
+        ax.set_title(head, fontsize=8.5, color=INK, pad=10)
+        ax.text(0.5, 1.035, role, transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=7.2, color=MUTED, style="italic")
+    fig.subplots_adjust(left=0.004, right=0.996, top=0.83, bottom=0.01, wspace=0.02)
     fig.savefig(OUT / "noise_strip.png", dpi=300, facecolor="white")
     plt.close(fig)
 
