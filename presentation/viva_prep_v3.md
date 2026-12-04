@@ -1,4 +1,4 @@
-# Viva preparation — v3 deck (27 slides)
+# Viva preparation — v3 deck (21 slides)
 
 Generated from the speaker notes embedded in `presentation_final_v3.pptx`.
 Open `presentation_final_v3.pdf` alongside this file and read one slide at a time.
@@ -107,24 +107,14 @@ The bottom line is the budget check, not a second experiment.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 11 — Data protocol: audited validation, untouched test sets
-
-Two decisions matter here. First, the validation set is external and audited: 130 of the 900 syn training pairs were removed because they matched a test image, exactly or perceptually. Second, the decision rule was written before the test sets were read.
-
-If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the LOL-v1 training set, so it is not independent evidence for this study.
-
-If asked how the interval is computed: percentile bootstrap over the per-image differences, 10,000 resamples, fixed seed; Holm correction across the six metrics within each dataset.
-
-----------------------------------------------------------------------------------------------------
-
-## Slide 12 — Results
+## Slide 11 — Results
 
 SAY: The results are ordered by evidential strength. Reproduction first, because everything else depends on the "
 pipeline being correct. Then the pre-registered primary endpoint, then the secondary metrics, and the detector last.
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 13 — Reproduction, and where the other methods stand
+## Slide 12 — Reproduction, and where the other methods stand
 
 Reproduction is the first result because it licenses everything after it. The gap to the paper is 0.01 dB on both sets, which is within normal evaluation noise.
 
@@ -132,7 +122,7 @@ The from-scratch run is in the footnote deliberately. It is much lower than the 
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 14 — Qualitative output on three fixed cases
+## Slide 13 — Qualitative output on three fixed cases
 
 The selection is transparent: largest gain, median, largest loss by paired PSNR. That avoids the usual criticism that examples were chosen to flatter the method.
 
@@ -140,15 +130,17 @@ If pushed: E and A look almost identical, and they should, because the average d
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 15 — The pre-registered PSNR rule was not met
+## Slide 14 — The pre-registered PSNR rule was not met
 
 This is the slide to slow down on. The rule had three conditions: interval above zero, majority of image wins, Holm p below 0.05. LOL-v2-syn meets the first and fails the other two. LOL-v1 fails all three.
 
 Why the majority condition: a positive mean can come from a few images with large gains while the method loses on most images. The left plot shows that pattern directly.
 
+Where the rule came from: it was written before either test set was read. The validation pool was the 900 LOL-v2-syn training pairs, minus 130 that matched a test image exactly or by perceptual hash; 100 of the remaining 770 were fixed before any training run. LOL-v2-real is context only, because 91 of its 100 test images occur in LOL-v1 training.
+
 ----------------------------------------------------------------------------------------------------
 
-## Slide 16 — All six pre-specified metrics, both test sets
+## Slide 15 — All six pre-specified metrics, both test sets
 
 Wins are direction-aware: for LPIPS and Sobel error a win means E is lower, not higher. The audit file's raw positive-difference count is inverted for those two metrics; this table uses the per-image CSVs.
 
@@ -158,7 +150,7 @@ Dark-region PSNR is a good example of why the rule needs the correction: the int
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 17 — What changed: one diagnostic gain, one regression
+## Slide 16 — What changed: one diagnostic gain, one regression
 
 Three outcomes, deliberately kept separate. The regression is the one with the strongest statistics: dark SSIM on LOL-v2-syn.
 
@@ -166,7 +158,7 @@ The Sobel gain is real but narrow. It is a gradient-magnitude diagnostic, and th
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 18 — Longer training did not establish a loss advantage
+## Slide 17 — Longer training did not establish a loss advantage
 
 Two separate questions. Does the budget explain the null? No: at 20k, E and A are within 0.005 dB.
 
@@ -174,7 +166,7 @@ Then why do the two datasets behave so differently? Because plain fine-tuning it
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 19 — Enhanced images did not help the tested frozen detector
+## Slide 18 — Enhanced images did not help the tested frozen detector
 
 The setup is deliberately strict: the detector is not adapted to enhanced images, and the labels are identical because enhancement does not move objects.
 
@@ -184,15 +176,7 @@ If asked whether a detector fine-tuned on enhanced images would behave different
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 20 — Runtime, and a separate inference-only gain
-
-Two independent facts on one slide, kept apart on purpose. The runtime comparison is about cost. The self-ensemble is about what the released checkpoint can do with more inference compute.
-
-Self-ensemble is not a contribution of the loss study, and I would not present it as one. It is a useful reference point: a training-free 0.16 dB is larger than anything the loss change produced.
-
-----------------------------------------------------------------------------------------------------
-
-## Slide 21 — Limitations and the scope of the conclusions
+## Slide 19 — Limitations and the scope of the conclusions
 
 This is the slide I would use to answer 'what are the limitations' without a list of apologies. Each row is a specific threat and the specific design decision that addresses it.
 
@@ -200,11 +184,15 @@ The two that remain open are the single seed and the single detector. I state bo
 
 ----------------------------------------------------------------------------------------------------
 
-## Slide 22 — Conclusion
+## Slide 20 — Conclusion
 
 Closing. Three statements I am willing to defend: the baseline reproduces; the loss change does not give a reliable overall gain, though it moves one diagnostic; and enhancement did not help the detector I tested.
 
 The contribution is the controlled account, including the negative results. Thank you. I am happy to take questions on the protocol, the statistics or the detector setup.
+
+If asked about cost: Retinexformer takes 151 ms per 600x400 image on a Tesla T4 at batch 1; Zero-DCE 19 ms, SCI 1.5 ms, LLFormer 874 ms, GSAD 2.36 s and 4.87 s at 10 and 20 steps.
+
+If asked whether more inference compute helps: the official eight-way self-ensemble on the released checkpoint gives 25.6693 to 25.8269 dB on LOL-v2-syn, +0.1576 dB, at eight forward passes and no new parameters. It is inference only and separate from the loss study.
 
 ----------------------------------------------------------------------------------------------------
 
@@ -273,10 +261,13 @@ A: It limits any claim about run-to-run variance, so none is made. What the sing
 a paired comparison: all five runs start from the same checkpoint and follow the same sampling
 schedule, so the difference between them is the loss. Multi-seed replication is stated as future work.
 
-**Q: Why is the self-ensemble result on a separate slide?**
-A: It changes inference only, not training, and it is not evidence for the loss study. It is included
-because it is a useful reference point: a training-free +0.1576 dB is larger than anything the loss
-change produced.
+**Q: What about runtime, and the self-ensemble? (not in the deck; notes only)**
+A: Retinexformer takes 151 ms per 600×400 image on a Tesla T4 at batch 1: slower than SCI (1.5 ms) and
+Zero-DCE (19 ms), much faster than GSAD (2.36 s at 10 steps, 4.87 s at 20). The official eight-way
+self-ensemble on the released checkpoint gives 25.6693 → 25.8269 dB on LOL-v2-syn, +0.1576 dB, at eight
+forward passes and no new parameters. It changes inference only, so it is not evidence for the loss
+study; it is a reference point, and a training-free +0.1576 dB is larger than anything the loss change
+produced.
 
 **Q: Which numbers should I be ready to defend without the slides?**
 A: Reproduction 25.15 vs 25.16 dB (LOL-v1) and 25.67 vs 25.67 dB (LOL-v2-syn); primary E−A +0.0165 dB,

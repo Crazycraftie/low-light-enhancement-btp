@@ -242,3 +242,19 @@ Results copy, from the slide-by-slide review:
 
 Win counts were re-verified against the per-image CSVs, metric by metric, and already matched the
 direction-aware table (syn 46/41/52/29/20/58, v1 9/11/10/12/13/15). No number changed in this pass.
+
+## Two slides cut: protocol and runtime
+
+The deck is now 21 slides: 20 main plus the reference slide.
+
+- **Protocol slide removed.** Its two load-bearing facts moved to the pre-registered-rule slide as a two-line
+  footer: the rule ("interval above zero, a majority of per-image wins, Holm p < 0.05, fixed before the test
+  sets were read") and the audited split ("130 of 900 pairs removed as test matches, 100 fixed before any
+  run"). The figure and table were resized slightly to make room, and the slide notes now carry the full
+  audit trail, including the LOL-v2-real overlap, for the Q&A.
+- **Runtime slide removed.** The timings and the eight-way self-ensemble are no longer shown. They stay in
+  the conclusion's speaker notes and in the viva appendix, where the self-ensemble question now reads
+  "not in the deck; notes only" with the numbers: 25.6693 → 25.8269 dB, +0.1576 dB, eight forward passes.
+
+Nothing else moved: the results argument is unchanged, and no number on a remaining slide changed.
+`scripts/export_viva_notes_v3.py` now takes the slide count from the file instead of hard-coding 27.

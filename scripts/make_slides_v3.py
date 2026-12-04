@@ -605,55 +605,6 @@ separate A/E pair was retrained for twenty thousand iterations to check whether 
         "and I did not retune them after seeing the test results.\n\n"
         "The bottom line is the budget check, not a second experiment.").strip()
 
-    # ---------------------------------------------------------------- 11 protocol
-    s = slide("Data protocol: audited validation, untouched test sets",
-              "Protocol", """
-SAY: The validation set could not come from LOL-v1 training, because the starting checkpoint has already seen it. I
-took the 900 training pairs of LOL-v2-syn, removed 130 that matched a test image exactly or by perceptual hash, and
-had 770 clean candidates. From those I fixed 100 images before any training run.
-
-The test sets were read once, after the decision rule was fixed: a confidence interval above zero, a strict majority
-of per-image wins, and a Holm-adjusted p below 0.05 across the six metrics. LOL-v2-real is context only, because 91 of
-its 100 test images also occur in LOL-v1 training.""")
-    groups = [("FINE-TUNING DATA", "LOL-v1 train  ·  485 pairs",
-               "Same pairs, seed and schedule for all five runs."),
-              ("EXTERNAL VALIDATION", "900  →  130 removed  →  770 clean  →  100 fixed",
-               "130 matched a test image exactly or by perceptual hash. The 100 were chosen before any run."),
-              ("HELD-OUT TESTS", "LOL-v1  ·  15        LOL-v2-syn  ·  100",
-               "Read once, after the rule was frozen.")]
-    y = 1.80
-    for head, line, sub in groups:
-        tx(s, M, y, 6.7, 0.24, head, 9.5, ACCENT, True, spc=160)
-        tx(s, M, y + 0.26, 6.7, 0.34, line, 14, NAVY, True)
-        tx(s, M, y + 0.62, 6.7, 0.4, sub, 10.5, MUTED, line=1.15)
-        rule(s, M, y + 1.14, 6.7, RULE, 0.75)
-        y += 1.32
-    box = s.shapes.add_shape(1, Inches(8.0), Inches(1.80), Inches(4.58), Inches(3.62))
-    box.fill.solid(); box.fill.fore_color.rgb = BAND; box.line.color.rgb = RULE
-    box.line.width = Pt(0.75)
-    tx(s, 8.22, 1.94, 4.14, 0.24, "FROZEN DECISION RULE", 9.5, ACCENT, True, spc=160)
-    items = [("1", "95% paired-bootstrap interval above zero"),
-             ("2", "a strict majority of per-image wins"),
-             ("3", "Holm-adjusted p < 0.05, six metrics")]
-    yy = 2.32
-    for num, words in items:
-        tx(s, 8.22, yy, 0.3, 0.3, num, 12, ACCENT, True)
-        tx(s, 8.58, yy, 3.78, 0.8, words, 11.5, INK, line=1.2)
-        yy += 0.88
-    tx(s, 8.22, 4.92, 4.14, 0.3, "Written before the test sets were read.", 9.5, MUTED, italic=True)
-    tx(s, M, 5.95, CW, 0.5,
-       "LOL-v2-real is context only: 91/100 of its test images also occur in LOL-v1 training, so it is not independent "
-       "evidence here.", 10.5, MUTED, line=1.2)
-    takeaway(s, "The split and the rule were frozen before either test set was opened.", 6.34)
-    s.notes_slide.notes_text_frame.text = (
-        "Two decisions matter here. First, the validation set is external and audited: 130 of the 900 syn training "
-        "pairs were removed because they matched a test image, exactly or perceptually. Second, the decision rule was "
-        "written before the test sets were read.\n\n"
-        "If asked why LOL-v2-real is not a test set: 91 of its 100 test images are in the LOL-v1 training set, so it "
-        "is not independent evidence for this study.\n\n"
-        "If asked how the interval is computed: percentile bootstrap over the per-image differences, 10,000 "
-        "resamples, fixed seed; Holm correction across the six metrics within each dataset.").strip()
-
     # ---------------------------------------------------------------- divider II
     divider("II", "Results",
             "Reproduction first, then the held-out comparison, the secondary metrics, the longer budget, and the "
@@ -734,7 +685,7 @@ positive changes lift the mean. That is exactly the case the rule was written to
     r.text = ("Paired per-image PSNR differences (E − A). The mean is positive on LOL-v2-syn, but E wins only "
               "46/100 images and Holm p = 0.086; on LOL-v1 the interval includes zero (n = 15).")
     _style(r, 9.5, MUTED, False, BODY, italic=True)
-    picture(s, FIG / "psnr_pairs.png", M, 2.34, 11.2, 3.02)
+    picture(s, FIG / "psnr_pairs.png", M, 2.24, 11.2, 2.80)
     rows = [["Test set", "A", "E", "E − A", "95% CI", "Wins", "Holm p", "Rule"],
             [f"LOL-v2-syn (n = {syn['n']})", f"{syn['mean_ref']:.4f}", f"{syn['mean_new']:.4f}", sgn(syn["mean_diff"]),
              f"[{sgn(syn['ci95'][0])}, {sgn(syn['ci95'][1])}]", f"{syn['wins']}/{syn['n']}",
@@ -742,15 +693,22 @@ positive changes lift the mean. That is exactly the case the rule was written to
             [f"LOL-v1 (n = {v1['n']})", f"{v1['mean_ref']:.4f}", f"{v1['mean_new']:.4f}", sgn(v1["mean_diff"]),
              f"[{sgn(v1['ci95'][0])}, {sgn(v1['ci95'][1])}]", f"{v1['wins']}/{v1['n']}",
              f"{v1['p_holm']:.3f}", "not met"]]
-    table(s, rows, M, 5.42, CW, [2.3, 1.3, 1.3, 1.35, 2.4, 1.05, 1.05, 1.08], size=10.5, row_h=0.44, header=9.0)
-    tx(s, M, 6.86, CW, 0.3,
-       "Paired percentile bootstrap, 10,000 resamples. Holm correction across the six pre-specified metrics.",
-       9.5, MUTED, italic=True)
+    table(s, rows, M, 5.12, CW, [2.3, 1.3, 1.3, 1.35, 2.4, 1.05, 1.05, 1.08], size=10.5, row_h=0.41, header=9.0)
+    tx(s, M, 6.46, CW, 0.28,
+       "Rule fixed before the test sets were read: interval above zero, a majority of per-image wins, Holm p < 0.05.",
+       10.5, INK)
+    tx(s, M, 6.74, CW, 0.24,
+       "Validation pool audited: 130 of 900 pairs removed as test matches, 100 fixed before any run. "
+       "Percentile bootstrap, 10,000 resamples.", 9, MUTED, italic=True)
     s.notes_slide.notes_text_frame.text = (
         "This is the slide to slow down on. The rule had three conditions: interval above zero, majority of image wins, "
         "Holm p below 0.05. LOL-v2-syn meets the first and fails the other two. LOL-v1 fails all three.\n\n"
         "Why the majority condition: a positive mean can come from a few images with large gains while the method loses "
-        "on most images. The left plot shows that pattern directly.").strip()
+        "on most images. The left plot shows that pattern directly.\n\n"
+        "Where the rule came from: it was written before either test set was read. The validation pool was the 900 "
+        "LOL-v2-syn training pairs, minus 130 that matched a test image exactly or by perceptual hash; 100 of the "
+        "remaining 770 were fixed before any training run. LOL-v2-real is context only, because 91 of its 100 test "
+        "images occur in LOL-v1 training.").strip()
 
     # ---------------------------------------------------------------- 17 six metrics
     s = slide("All six pre-specified metrics, both test sets",
@@ -929,35 +887,6 @@ This is a result about this detector and this protocol. It is not evidence that 
         "If asked whether a detector fine-tuned on enhanced images would behave differently: possibly, but that is a "
         "different experiment, and this project did not run it.").strip()
 
-    # ---------------------------------------------------------------- 21 runtime
-    s = slide("Runtime, and a separate inference-only gain",
-              "Results", """
-SAY: The runtime chart uses a log scale because the range is large: SCI is about a millisecond and a half, Retinexformer
-about 0.15 seconds, and GSAD two to five seconds per image.
-
-The box on the right is a different experiment. The official eight-way self-ensemble on the released checkpoint raises
-LOL-v2-syn PSNR from 25.67 to 25.83 dB. It costs eight forward passes and adds no parameters. It is not evidence for
-the loss study, and I keep it separate for that reason.""")
-    picture(s, FIG / "speed.png", M, 1.85, 7.3, 3.6, align="left")
-    caption(s, M, 5.55, 7.2, 8, "Inference time per 600×400 image on a Tesla T4, batch 1 (log scale).")
-    tx(s, 8.05, 1.85, 4.5, 0.28, "SEPARATE INFERENCE-ONLY EXPERIMENT", 10, ACCENT, True, spc=140)
-    tx(s, 8.05, 2.22, 4.5, 0.8,
-       "Official 8-way self-ensemble on the released checkpoint:", 12, INK, line=1.2)
-    tx(s, 8.05, 2.75, 4.5, 0.45, "25.6693  →  25.8269 dB", 20, NAVY, True, DISPLAY)
-    tx(s, 8.05, 3.28, 4.5, 0.3, "+0.1576 dB at eight forward passes", 11, ACCENT, True)
-    tx(s, 8.05, 3.72, 4.5, 1.0,
-       "No retraining and no new parameters. Unrelated to the A–E loss study.", 11.5, MUTED, line=1.25)
-    tx(s, 8.05, 5.02, 4.5, 0.9,
-       "Retinexformer: 0.15 s per image.\nGSAD: 2.36 s and 4.87 s for 10 and 20 steps.", 11.5, INK, line=1.35)
-    tx(s, M, 6.55, CW, 0.35,
-       "Timings from results/speed.csv. The self-ensemble changes inference only; the checkpoint is unchanged.",
-       9.5, MUTED, italic=True)
-    s.notes_slide.notes_text_frame.text = (
-        "Two independent facts on one slide, kept apart on purpose. The runtime comparison is about cost. The "
-        "self-ensemble is about what the released checkpoint can do with more inference compute.\n\n"
-        "Self-ensemble is not a contribution of the loss study, and I would not present it as one. It is a useful "
-        "reference point: a training-free 0.16 dB is larger than anything the loss change produced.").strip()
-
     # ---------------------------------------------------------------- 22 validity
     s = slide("Limitations and the scope of the conclusions",
               "Discussion", """
@@ -1035,7 +964,12 @@ The value is the controlled account of where these measures agree and where they
         "Closing. Three statements I am willing to defend: the baseline reproduces; the loss change does not give a "
         "reliable overall gain, though it moves one diagnostic; and enhancement did not help the detector I tested.\n\n"
         "The contribution is the controlled account, including the negative results. Thank you. I am happy to take "
-        "questions on the protocol, the statistics or the detector setup.").strip()
+        "questions on the protocol, the statistics or the detector setup.\n\n"
+        "If asked about cost: Retinexformer takes 151 ms per 600x400 image on a Tesla T4 at batch 1; Zero-DCE 19 ms, "
+        "SCI 1.5 ms, LLFormer 874 ms, GSAD 2.36 s and 4.87 s at 10 and 20 steps.\n\n"
+        "If asked whether more inference compute helps: the official eight-way self-ensemble on the released "
+        "checkpoint gives 25.6693 to 25.8269 dB on LOL-v2-syn, +0.1576 dB, at eight forward passes and no new "
+        "parameters. It is inference only and separate from the loss study.").strip()
 
     # ---------------------------------------------------------------- B1 references
     s = backup("Selected references", "bibliography", """

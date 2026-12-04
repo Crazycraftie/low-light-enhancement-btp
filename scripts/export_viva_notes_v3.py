@@ -2,7 +2,7 @@
 Export slide-by-slide speaker notes from presentation/presentation_final_v3.pptx.
 
 The v3 deck carries its notes in the PPTX itself; this script makes a plain-text companion that
-matches the 27-slide structure exactly. The "Anticipated questions" appendix is hand-written, so
+matches the deck slide for slide. The "Anticipated questions" appendix is hand-written, so
 it is carried over unchanged from the existing file.
 
 Usage:
@@ -30,7 +30,7 @@ def main():
             appendix = old[old.index("# Anticipated questions"):].rstrip() + "\n"
 
     lines = [
-        "# Viva preparation — v3 deck (27 slides)",
+        f"# Viva preparation — v3 deck ({len(prs.slides)} slides)",
         "",
         "Generated from the speaker notes embedded in `presentation_final_v3.pptx`.",
         "Open `presentation_final_v3.pdf` alongside this file and read one slide at a time.",
