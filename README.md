@@ -5,7 +5,7 @@ B.Tech Project — Dhirendra Pratap Singh (2301EE49), supervisor Dr. Rajib Kumar
 Reproduction of Retinexformer (ICCV 2023) and eight baselines under one evaluation protocol, a
 noise-aware SNR-weighted loss with a controlled dark-region study, and a downstream object-detection
 study on ExDark. Final deliverables: `report/report.pdf` and the deck
-`presentation/presentation_final_v3.pptx` (editable) + `.pdf`; earlier deck versions are kept for reference.
+`presentation/presentation_final_v3.pptx` (editable) + `.pdf`.
 
 ## Main results
 

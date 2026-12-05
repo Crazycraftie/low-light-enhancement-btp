@@ -275,3 +275,20 @@ table are unchanged. `presentation/viva_prep_v3.md` was regenerated from the cor
 The PDF was rebuilt on the Mac, so it now embeds Georgia and Arial rather than the Liberation
 substitutes used by the earlier Linux export. All 21 pages were rendered and checked for overflow;
 no text block crosses the margins, and no number changed.
+
+## Repository cleanup
+
+The final submission keeps one deck and one set of sources. Removed from the working tree (all still
+recoverable from git history):
+
+- `presentation/final.pptx` / `.pdf`, `presentation_final_revised.pptx` / `.pdf`,
+  `presentation_final_v2.pptx` / `.pdf`, and the matching `viva_prep.md`, `viva_prep_revised.md`,
+  `viva_prep_v2.md` (39 MB with assets).
+- `scripts/make_slides.py`, `make_slides_revised.py`, `make_slides_v2.py`, `export_viva_notes.py`,
+  `export_viva_notes_v2.py`.
+- `presentation/assets/v2/` and six slide images used only by the old decks (`before_after.png` is
+  kept because the v3 deck still uses it).
+
+`scripts/check_numbers.py` now scans only `presentation_final_v3.pptx` (558 decimal numbers,
+0 untraceable), and the README no longer claims that earlier decks are kept for reference.
+The report, its figures, the results CSVs, the configs and the v3 deck and notes are unchanged.

@@ -4,7 +4,7 @@ to results/*.csv?
 
 How it works:
   1. Collect every decimal number (e.g. 25.15, 0.843, 151.3) from report/main.tex, report/tables/*.tex,
-     README.md and presentation/final.pptx (slide text, tables and notes).
+     README.md and presentation/presentation_final_v3.pptx (slide text, tables and notes).
   2. Build the set of ALLOWED values: every numeric cell of every results/*.csv (incl. per-image files),
      rounded to 0-4 decimals, plus values that are derived on purpose (differences, ratios, timings in seconds),
      each listed below with how it is computed.
@@ -140,8 +140,7 @@ def sources():
     for p in sorted((ROOT / "report/tables").glob("*.tex")):
         yield f"report/tables/{p.name}", p.read_text()
     yield "README.md", (ROOT / "README.md").read_text()
-    for deck in ("final.pptx", "presentation_final_revised.pptx", "presentation_final_v2.pptx",
-                 "presentation_final_v3.pptx"):
+    for deck in ("presentation_final_v3.pptx",):
         prs = Presentation(ROOT / "presentation" / deck)
         for i, s in enumerate(prs.slides, 1):
             parts = []
