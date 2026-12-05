@@ -258,3 +258,20 @@ The deck is now 21 slides: 20 main plus the reference slide.
 
 Nothing else moved: the results argument is unchanged, and no number on a remaining slide changed.
 `scripts/export_viva_notes_v3.py` now takes the slide count from the file instead of hard-coding 27.
+
+## Correction: the rule panel was right, the speaker notes were not
+
+Re-reading slide 14 against `results/edge_snr/final_audit.json` showed that the three-condition panel
+was already correct: LOL-v2-syn meets condition 1 only, and LOL-v1 meets condition 2 only
+(9 of 15 wins is a strict majority). The error was in the speaker notes, which said "LOL-v1 fails
+all three" and "none of the three is met". The notes now say that LOL-v1 meets the majority condition
+at 9 of 15 and fails the other two, and add the reason that does not count as a gain: the sign test on
+LOL-v1 gives p = 0.607, which is what a coin flip produces at n = 15.
+
+Because all three conditions had to hold, the rule still fails on both sets, and the slide title and
+table are unchanged. `presentation/viva_prep_v3.md` was regenerated from the corrected notes.
+`scripts/check_numbers.py`: 984 decimal numbers, 0 untraceable.
+
+The PDF was rebuilt on the Mac, so it now embeds Georgia and Arial rather than the Liberation
+substitutes used by the earlier Linux export. All 21 pages were rendered and checked for overflow;
+no text block crosses the margins, and no number changed.

@@ -132,7 +132,9 @@ If pushed: E and A look almost identical, and they should, because the average d
 
 ## Slide 14 — The pre-registered PSNR rule was not met
 
-This is the slide to slow down on. The rule had three conditions: interval above zero, majority of image wins, Holm p below 0.05. LOL-v2-syn meets the first and fails the other two. LOL-v1 fails all three.
+This is the slide to slow down on. The rule had three conditions: interval above zero, majority of image wins, Holm p below 0.05, and all three had to hold. LOL-v2-syn meets the first and fails the other two. LOL-v1 meets only the majority condition, at 9 of 15, and fails the other two.
+
+The panel under the table marks each condition. Because every condition was required, one pass each in a different place is still a fail on both sets. Note that 9 of 15 is not evidence of a consistent gain: the sign test on LOL-v1 gives p = 0.607, so the split is what a coin flip would produce at that sample size.
 
 Why the majority condition: a positive mean can come from a few images with large gains while the method loses on most images. The left plot shows that pattern directly.
 

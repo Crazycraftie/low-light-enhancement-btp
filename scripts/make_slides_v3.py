@@ -260,6 +260,29 @@ def table(s, rows, x, y, w, col_w=None, size=10.5, row_h=0.42, header=9.0,
     return tbl
 
 
+def rule_panel(s, x, y, w, header, rows, col_w=(5.55, 3.14, 3.14), row_h=0.29):
+    """The pre-registered rule as three conditions, marked met / not met per test set."""
+    hb = s.shapes.add_shape(1, Inches(x), Inches(y), Inches(w), Inches(0.30))
+    hb.fill.solid(); hb.fill.fore_color.rgb = NAVY; hb.line.fill.background()
+    tx(s, x + 0.12, y + 0.03, col_w[0] - 0.12, 0.24, header, 8.5, WHITE, True, BODY, spc=120)
+    for i, name in enumerate(("LOL-V2-SYN", "LOL-V1")):
+        tx(s, x + sum(col_w[:i + 1]), y + 0.03, col_w[i + 1], 0.24, name, 8.5, WHITE, True,
+           BODY, align=PP_ALIGN.CENTER, spc=120)
+    yy = y + 0.30
+    for i, (label, syn, v1) in enumerate(rows):
+        bg = s.shapes.add_shape(1, Inches(x), Inches(yy), Inches(w), Inches(row_h))
+        bg.fill.solid(); bg.fill.fore_color.rgb = BAND if i % 2 == 0 else WHITE
+        bg.line.fill.background()
+        tx(s, x + 0.12, yy + 0.03, col_w[0] - 0.12, row_h - 0.06, label, 10.5, INK)
+        for j, ok in enumerate((syn, v1)):
+            tx(s, x + sum(col_w[:j + 1]), yy + 0.02, col_w[j + 1], row_h - 0.04,
+               ("\u2713 met" if ok else "\u2717 not met"), 10, GREEN if ok else RUST, True,
+               BODY, align=PP_ALIGN.CENTER)
+        rule(s, x, yy + row_h, w, RULE, 0.5)
+        yy += row_h
+    return yy
+
+
 def slide(title, kicker, notes):
     s = prs.slides.add_slide(BLANK)
     PAGE[0] += 1
@@ -685,24 +708,29 @@ positive changes lift the mean. That is exactly the case the rule was written to
     r.text = ("Paired per-image PSNR differences (E − A). The mean is positive on LOL-v2-syn, but E wins only "
               "46/100 images and Holm p = 0.086; on LOL-v1 the interval includes zero (n = 15).")
     _style(r, 9.5, MUTED, False, BODY, italic=True)
-    picture(s, FIG / "psnr_pairs.png", M, 2.24, 11.2, 2.80)
-    rows = [["Test set", "A", "E", "E − A", "95% CI", "Wins", "Holm p", "Rule"],
+    picture(s, FIG / "psnr_pairs.png", M, 1.92, 11.2, 2.36)
+    rows = [["Test set", "A", "E", "E − A", "95% CI", "Wins", "Holm p"],
             [f"LOL-v2-syn (n = {syn['n']})", f"{syn['mean_ref']:.4f}", f"{syn['mean_new']:.4f}", sgn(syn["mean_diff"]),
              f"[{sgn(syn['ci95'][0])}, {sgn(syn['ci95'][1])}]", f"{syn['wins']}/{syn['n']}",
-             f"{syn['p_holm']:.3f}", "not met"],
+             f"{syn['p_holm']:.3f}"],
             [f"LOL-v1 (n = {v1['n']})", f"{v1['mean_ref']:.4f}", f"{v1['mean_new']:.4f}", sgn(v1["mean_diff"]),
              f"[{sgn(v1['ci95'][0])}, {sgn(v1['ci95'][1])}]", f"{v1['wins']}/{v1['n']}",
-             f"{v1['p_holm']:.3f}", "not met"]]
-    table(s, rows, M, 5.12, CW, [2.3, 1.3, 1.3, 1.35, 2.4, 1.05, 1.05, 1.08], size=10.5, row_h=0.41, header=9.0)
-    tx(s, M, 6.46, CW, 0.28,
-       "Rule fixed before the test sets were read: interval above zero, a majority of per-image wins, Holm p < 0.05.",
-       10.5, INK)
-    tx(s, M, 6.74, CW, 0.24,
+             f"{v1['p_holm']:.3f}"]]
+    table(s, rows, M, 4.38, CW, [2.60, 1.50, 1.50, 1.50, 2.70, 1.00, 1.03], size=10.5, row_h=0.36, header=9.0)
+    rule_panel(s, M, 5.56, CW, "RULE (ALL THREE REQUIRED), FIXED BEFORE ANY TEST WAS READ",
+               [("1   Interval above zero", syn["ci95"][0] > 0, v1["ci95"][0] > 0),
+                ("2   Majority of per-image wins", syn["wins"] > syn["n"] / 2, v1["wins"] > v1["n"] / 2),
+                ("3   Holm p < 0.05", syn["p_holm"] < 0.05, v1["p_holm"] < 0.05)])
+    tx(s, M, 6.78, CW, 0.24,
        "Validation pool audited: 130 of 900 pairs removed as test matches, 100 fixed before any run. "
        "Percentile bootstrap, 10,000 resamples.", 9, MUTED, italic=True)
     s.notes_slide.notes_text_frame.text = (
         "This is the slide to slow down on. The rule had three conditions: interval above zero, majority of image wins, "
-        "Holm p below 0.05. LOL-v2-syn meets the first and fails the other two. LOL-v1 fails all three.\n\n"
+        "Holm p below 0.05, and all three had to hold. LOL-v2-syn meets the first and fails the other two. "
+        "LOL-v1 meets only the majority condition, at 9 of 15, and fails the other two.\n\n"
+        "The panel under the table marks each condition. Because every condition was required, one pass each in a "
+        "different place is still a fail on both sets. Note that 9 of 15 is not evidence of a consistent gain: the sign "
+        "test on LOL-v1 gives p = 0.607, so the split is what a coin flip would produce at that sample size.\n\n"
         "Why the majority condition: a positive mean can come from a few images with large gains while the method loses "
         "on most images. The left plot shows that pattern directly.\n\n"
         "Where the rule came from: it was written before either test set was read. The validation pool was the 900 "
